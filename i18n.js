@@ -10,6 +10,7 @@ const I18 = (() => {
     const m = raw.match(/^(.*?)( [↓↑]| \(\d+\))$/); if (m) { const a = t(m[1]); if (a !== m[1]) return out(a + m[2]); }
     const nums = raw.match(NUM) || [], k = raw.replace(NUM, '#'); if (nums.length && T[k]) { let i = 0; return out(T[k].replace(/#/g, () => nums[i++] ?? '')); }
     for (const [re, v, key] of wc()) { const g = raw.match(re); if (g) { const xi = key.slice(0, key.indexOf('{x}')).split('#').length - 1, a = g.slice(1), x = a.splice(xi, 1)[0]; let i = 0; return out(v.replace(/#/g, () => a[i++] ?? '').replace('{x}', () => t(x))); } }
+    const ci = raw.indexOf(': '); const hd = ci > 0 && ci < 40 ? raw.slice(0, ci) : '', ht = hd && (T[hd] || t(hd)); if (ht && ht !== hd) { const tail = raw.slice(ci + 2); return out(ht + ': ' + (T[tail] || (tail.length < 60 ? t(tail) : tail))); }
     if (raw.includes(', ')) { const p = raw.split(', '); if (p.length < 5 && p.every(x => T[x])) return out(p.map(x => T[x]).join(lang === 'ar' || lang === 'ur' ? '، ' : ', ')); }
     return s; }
   function apply(el) { if (lang === 'en' || !I18N[lang]) return; if (el.nodeType === 3) { const v = t(el.data); if (v !== el.data) el.data = v; return; } if (el.nodeType !== 1 || el.closest('.drv,bdi,textarea,script')) return;
