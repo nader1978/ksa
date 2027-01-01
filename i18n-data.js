@@ -2401,7 +2401,28 @@ const I18N = {
 "Check saving, under Integration": "فحص الحفظ في صفحة التكامل",
 "Orbit Smart VMs": "أوربت للأجهزة الذكية",
 "Update now always opens the newest version": "زر التحديث يفتح دائماً أحدث إصدار",
-"The system is named Orbit Smart VMs": "اسم النظام هو أوربت للأجهزة الذكية"
+"The system is named Orbit Smart VMs": "اسم النظام هو أوربت للأجهزة الذكية",
+"AI not connected": "الذكاء الاصطناعي غير متصل",
+"AI: Claude": "الذكاء الاصطناعي: Claude",
+"Data updates": "تحديثات البيانات",
+"What's new": "ما الجديد",
+"What changed in each version": "ما الذي تغير في كل إصدار",
+"Which records changed, when and by whom": "أي السجلات تغيرت ومتى ومن غيّرها",
+"You are using version #": "أنت تستخدم الإصدار #",
+"New changes: #": "تغييرات جديدة: #",
+"Nothing new since your last visit": "لا جديد منذ زيارتك الأخيرة",
+"By kind": "حسب النوع",
+"Last change": "آخر تغيير",
+"Machine details": "تفاصيل الأجهزة",
+"History from the Power App": "السجل من تطبيق Power App",
+"Sign-in page for the vending business": "صفحة دخول خاصة بأعمال البيع الآلي",
+"What's new, data updates, AI, date and time at the bottom of the side panel": "الجديد وتحديثات البيانات والذكاء الاصطناعي والتاريخ والوقت أسفل اللوحة الجانبية",
+"Vending machine operations platform": "منصة تشغيل أجهزة البيع الآلي",
+"Username": "اسم المستخدم",
+"You type your password on Microsoft's own page. This system never sees it.": "تكتب كلمة المرور في صفحة Microsoft نفسها. هذا النظام لا يراها أبداً.",
+"Open the system": "افتح النظام",
+"This is your private page in Claude, so no password is needed. On your own web address, people sign in here with Microsoft 365.": "هذه صفحتك الخاصة في Claude فلا حاجة لكلمة مرور. على عنوانك الخاص يسجل المستخدمون الدخول هنا عبر Microsoft 365.",
+"Missing columns of the SharePoint list are added by the system": "يضيف النظام أعمدة قائمة SharePoint الناقصة بنفسه"
 },
 "ur": {
 "Overview": "جائزہ",
@@ -2553,7 +2574,12 @@ const I18N = {
 "Comes from": "ماخذ",
 "Data behind this figure": "اس عدد کا ڈیٹا",
 "Company": "کمپنی",
-"E-invoices": "ای انوائس"
+"E-invoices": "ای انوائس",
+"Vending machine operations platform": "وینڈنگ مشین آپریشنز پلیٹ فارم",
+"Username": "صارف نام",
+"Sign in with Microsoft 365": "Microsoft 365 سے سائن ان کریں",
+"You type your password on Microsoft's own page. This system never sees it.": "آپ اپنا پاس ورڈ Microsoft کے صفحے پر لکھتے ہیں۔ یہ سسٹم اسے نہیں دیکھتا۔",
+"Open the system": "سسٹم کھولیں"
 },
 "hi": {
 "Overview": "सारांश",
@@ -2705,7 +2731,12 @@ const I18N = {
 "Comes from": "स्रोत",
 "Data behind this figure": "इस आँकड़े का डेटा",
 "Company": "कंपनी",
-"E-invoices": "ई-इनवॉइस"
+"E-invoices": "ई-इनवॉइस",
+"Vending machine operations platform": "वेंडिंग मशीन संचालन प्लेटफ़ॉर्म",
+"Username": "उपयोगकर्ता नाम",
+"Sign in with Microsoft 365": "Microsoft 365 से साइन इन करें",
+"You type your password on Microsoft's own page. This system never sees it.": "आप अपना पासवर्ड Microsoft के पेज पर लिखते हैं। यह सिस्टम उसे नहीं देखता।",
+"Open the system": "सिस्टम खोलें"
 },
 "tl": {
 "Overview": "Pangkalahatan",
@@ -2857,7 +2888,12 @@ const I18N = {
 "Comes from": "Pinagmulan",
 "Data behind this figure": "Datos sa likod nito",
 "Company": "Kumpanya",
-"E-invoices": "E-invoice"
+"E-invoices": "E-invoice",
+"Vending machine operations platform": "Plataporma para sa vending machine",
+"Username": "Username",
+"Sign in with Microsoft 365": "Mag-sign in gamit ang Microsoft 365",
+"You type your password on Microsoft's own page. This system never sees it.": "Sa page ng Microsoft mo ilalagay ang password. Hindi ito nakikita ng system na ito.",
+"Open the system": "Buksan ang system"
 },
 "ml": {
 "Overview": "അവലോകനം",
@@ -3009,7 +3045,12 @@ const I18N = {
 "Comes from": "ഉറവിടം",
 "Data behind this figure": "ഈ സംഖ്യയുടെ ഡാറ്റ",
 "Company": "കമ്പനി",
-"E-invoices": "ഇ-ഇൻവോയ്സുകൾ"
+"E-invoices": "ഇ-ഇൻവോയ്സുകൾ",
+"Vending machine operations platform": "വെൻഡിംഗ് മെഷീൻ പ്രവർത്തന പ്ലാറ്റ്‌ഫോം",
+"Username": "ഉപയോക്തൃനാമം",
+"Sign in with Microsoft 365": "Microsoft 365 ഉപയോഗിച്ച് സൈൻ ഇൻ ചെയ്യുക",
+"You type your password on Microsoft's own page. This system never sees it.": "പാസ്‌വേഡ് Microsoft പേജിലാണ് നൽകുന്നത്. ഈ സിസ്റ്റം അത് കാണുന്നില്ല.",
+"Open the system": "സിസ്റ്റം തുറക്കുക"
 },
 "ta": {
 "Overview": "மேலோட்டம்",
@@ -3161,6 +3202,11 @@ const I18N = {
 "Comes from": "மூலம்",
 "Data behind this figure": "இந்த எண்ணின் தரவு",
 "Company": "நிறுவனம்",
-"E-invoices": "மின்-விலைப்பட்டியல்கள்"
+"E-invoices": "மின்-விலைப்பட்டியல்கள்",
+"Vending machine operations platform": "விற்பனை இயந்திர செயல்பாட்டு தளம்",
+"Username": "பயனர் பெயர்",
+"Sign in with Microsoft 365": "Microsoft 365 மூலம் உள்நுழைக",
+"You type your password on Microsoft's own page. This system never sees it.": "கடவுச்சொல்லை Microsoft பக்கத்தில் உள்ளிடுகிறீர்கள். இந்த அமைப்பு அதைப் பார்ப்பதில்லை.",
+"Open the system": "அமைப்பைத் திற"
 }
 };
