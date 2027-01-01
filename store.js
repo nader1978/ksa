@@ -1,6 +1,6 @@
 // Shared records. Uses the artifact database when there is one, otherwise this browser's storage.
 const Store = (() => {
-  const C = { settings: {}, stock: {}, costs: {}, plans: {}, routes: {}, visits: {}, pos: {}, log: {}, recs: {}, master: {}, journey: {}, hist: {}, van: {}, check: {}, einv: {}, people: {}, tasks: {}, emp: {}, ehist: {}, events: {}, gl: {}, vend: {}, fin: {}, dataset: {} }; let db = null, cb = () => {}, mode = 'starting';
+  const C = { settings: {}, stock: {}, costs: {}, plans: {}, routes: {}, visits: {}, pos: {}, log: {}, recs: {}, master: {}, journey: {}, hist: {}, van: {}, check: {}, einv: {}, people: {}, tasks: {}, emp: {}, ehist: {}, events: {}, gl: {}, vend: {}, fin: {}, prs: {}, docs: {}, dataset: {} }; let db = null, cb = () => {}, mode = 'starting';
   const SHARED = ['company', 'icon', 'einv', 'cfg'], ph = (c, id) => c === 'einv' || c === 'people' || (c === 'settings' && SHARED.includes(id)) ? c : c + Ctry.suf; let epoch = 0, subs = [];
   const key = (c, id) => 'vend.' + ph(c, id), pick = (c, n, shared) => Object.fromEntries(Object.entries(n).filter(([k]) => c !== 'settings' || SHARED.includes(k) === shared));
   // Changes that SharePoint has not accepted yet. They stay on this device and are sent again.
@@ -37,7 +37,7 @@ const Store = (() => {
     if (!Cfg.guard(c)) throw Error('View only');
     const r = raw(o); C[c][id] = un(r);
     if (!db) { try { keepLocal(c, id); } catch { throw Error('This browser could not save'); } return; }
-    const k = ph(c, id) + '/' + id, hold = SP.on && !['log', 'people', 'plans', 'routes', 'einv'].includes(c); let safe = false; if (hold) { ob[k] = r; safe = keepOb(); fly.add(k); }
+    const k = ph(c, id) + '/' + id, hold = SP.on && !['log', 'people', 'plans', 'routes', 'einv', 'docs'].includes(c); let safe = false; if (hold) { ob[k] = r; safe = keepOb(); fly.add(k); }
     const p = (q[k] || Promise.resolve()).catch(() => {}).then(() => db.doc(k).set(r)); q[k] = p;
     try { await p; if (ob[k] === r) fly.delete(k); if (hold) { if (ob[k] === r) delete ob[k]; keepOb(); if (!waits()) why = ''; show(); } } catch (e) { fly.delete(k); if (!hold) throw SP.on ? Error(reason(e)) : e; if (!safe || /too large/.test(e.message)) { delete ob[k]; keepOb(); throw e; } why = reason(e); show(); cb('outbox'); setTimeout(() => toast(`Not in SharePoint yet. ${why} Your change is kept on this device and is sent again.`), 50); }
   }
@@ -50,5 +50,7 @@ const Store = (() => {
     if (old.exists) { const o = old.data(); for (let i = 0; i < o.n; i++) await db.doc(ph('dataset') + '/' + o.v + '_' + i).delete().catch(() => {}); } return true;
   }
   async function loadData() { if (!db) return null; if (SP.on) return SP.getData().catch(() => null); try { const m = await db.doc(ph('dataset') + '/meta').get(); if (!m.exists) return null; const o = m.data(); const a = await Promise.all([...Array(o.n).keys()].map(i => db.doc(ph('dataset') + '/' + o.v + '_' + i).get())); return JSON.parse(a.map(x => x.data().s).join('')); } catch { return null; } }
-  return { say, waits, flush, strays, adopt, get why() { return why; }, C, all: c => C[c], init, set, del, log, saveData, loadData, get mode() { return mode; } };
+  // Files inside Claude, in pieces small enough for one record. False or null when there is no shared database.
+  const blob = { async put(id, s) { if (!db) return false; if (!Cfg.guard('files')) throw Error('View only'); const N = 60000, n = Math.ceil(s.length / N), k = id.replace(/[^\w-]/g, '_'); for (let i = 0; i < n; i++) await db.doc(`files/${k}_${i}`).set({ s: s.slice(i * N, i * N + N) }); await db.doc('files/' + k).set({ n, at: new Date().toISOString() }); return true; }, async get(id) { if (!db) return null; const k = id.replace(/[^\w-]/g, '_'), m = await db.doc('files/' + k).get(); if (!m.exists) return null; const a = await Promise.all([...Array(m.data().n).keys()].map(i => db.doc(`files/${k}_${i}`).get())); return a.map(x => x.data().s).join(''); } };
+  return { blob, say, waits, flush, strays, adopt, get why() { return why; }, C, all: c => C[c], init, set, del, log, saveData, loadData, get mode() { return mode; } };
 })();
