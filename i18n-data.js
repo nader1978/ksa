@@ -2838,7 +2838,22 @@ const I18N = {
 "# Finish": "# أنهِ",
 "# Download the PDF": "# نزّل ملف PDF",
 "# Open my mail app": "# افتح تطبيق البريد",
-"# I have sent it": "# أرسلته"
+"# I have sent it": "# أرسلته",
+"Backup": "نسخة احتياطية",
+"A file with all records of this country. It can hold names and phone numbers, so store it safely.": "ملف بكل سجلات هذه الدولة. قد يحتوي أسماء وأرقام هواتف، فاحفظه بأمان.",
+"Shorter menu: five pages that were not needed are removed": "قائمة أقصر: أزيلت خمس صفحات غير ضرورية",
+"The backup is now under Integration": "النسخة الاحتياطية الآن في صفحة التكامل",
+"New e-mail": "بريد جديد",
+"Mark all read": "تعليم الكل كمقروء",
+"Mark as unread": "تعليم كغير مقروء",
+"Last # days": "آخر # يوماً",
+"Select a message on the left.": "اختر رسالة من القائمة.",
+"Double-click a message to open it in a window": "انقر مرتين على الرسالة لفتحها في نافذة",
+"Mark # messages as read in your mailbox?": "هل تريد تعليم # رسالة كمقروءة في بريدك؟",
+"There is nothing unread in this period.": "لا يوجد غير مقروء في هذه الفترة.",
+"Marked as read: # of #": "عُلّمت كمقروءة: # من #",
+"Marked as read: #": "عُلّمت كمقروءة: #",
+"Outlook with the list on the left and the message beside it": "Outlook بقائمة وبجانبها الرسالة"
 },
 "ur": {
 "Overview": "جائزہ",
