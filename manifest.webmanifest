@@ -1,6 +1,6 @@
 {
- "name": "Blue Box Driver",
- "short_name": "Blue Box",
+ "name": "Orbit Smart VMs Driver",
+ "short_name": "Smart VMs",
  "start_url": "./index.html#driver",
  "scope": "./",
  "display": "standalone",

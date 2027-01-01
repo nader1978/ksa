@@ -1,6 +1,6 @@
 // Company details, system name, icon and colours. Shared by everyone who uses the system.
 const Co = (() => {
-  const DEF = { sysName: 'Blue Box', sysSub: 'Operations ERP', icon: 'vm' };
+  const DEF = { sysName: 'Orbit Smart VMs', sysSub: 'Operations ERP', icon: 'vm' };
   const v = () => ({ ...DEF, ...(Store.all('settings').company?.v || {}) });
   const svg = b => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 66 88" width="66" height="88">${b}</svg>`);
   const ICONS = { vm: ['Vending machine', 'logo-vm.svg'], van: ['Van', svg('<path d="M4 30h36v32H4z" fill="#0b5a8f"/><path d="M40 40h12l10 12v10H40z" fill="#2f8fd8"/><path d="M45 44h6l6 8H45z" fill="#eaf4fb"/><circle cx="17" cy="64" r="7" fill="#04233c"/><circle cx="50" cy="64" r="7" fill="#04233c"/><circle cx="17" cy="64" r="2.500" fill="#fff"/><circle cx="50" cy="64" r="2.500" fill="#fff"/>')], cup: ['Coffee cup', svg('<path d="M12 30h38l-4 44H16z" fill="#8a5a34"/><path d="M9 22h44v9H9z" fill="#4a2c16"/><path d="M14 44h34l-1.500 14h-31z" fill="#fcb040"/><path d="M24 16c-4-5 4-6 0-12M36 16c-4-5 4-6 0-12" stroke="#8a5a34" stroke-width="3" fill="none" stroke-linecap="round"/>')], can: ['Drink can', svg('<rect x="15" y="12" width="36" height="66" rx="8" fill="#d8451f"/><path d="M19 12h28l-3-5H22zM19 78h28l-3 4H22z" fill="#9aa7b2"/><path d="M15 50c12-14 24 6 36-8v14c-12 14-24-6-36 8z" fill="#fff"/>')] };
