@@ -71,7 +71,7 @@
       const name = r[c('Terminal')], id = r[c('Body Sticker Serial Number')] || serial(name);
       const fill = r[c('Inventory Status')], last = r[c('CMS Refill')], key = r[c('Keypad Refill')];
       const ds = [last, key].filter(d => /^\d{4}/.test(d)).sort().pop() || '';
-      const m = { id, tn: name, ...place(name, id), live: /-\s*live\s*-/i.test(name) ? 1 : 0, inst: r[c('Installation Status')], on: r[c('Online Status')] === 'Online' ? 1 : 0, svc: r[c('Service Status')], fill: /%/.test(fill) ? num(fill) : null, last: ds.slice(0, 16), u: 0, r: 0, sp: [], sl: [] };
+      const m = { id, tn: name, ...place(name, id), live: /\blive\b/i.test(name) ? 1 : 0, inst: r[c('Installation Status')], on: r[c('Online Status')] === 'Online' ? 1 : 0, svc: r[c('Service Status')], fill: /%/.test(fill) ? num(fill) : null, last: ds.slice(0, 16), u: 0, r: 0, sp: [], sl: [] };
       mi[id] = m; M.push(m);
     }
     x = csv(t.earnings);
@@ -80,7 +80,7 @@
     for (const r of x.rows) { const m = mi[r[c('Body Sticker Serial Number')]]; if (!m) continue; const p = pid(r[c('Product')]), k = m.id + '|' + p; (agg[k] ||= [m, p, 0, 0]); agg[k][2] += num(r[c('Sales')]); agg[k][3] += num(r[rev(x)]); }
     for (const k in agg) { const [m, p, u, r] = agg[k]; m.sl.push([p, u, Math.round(r * 100) / 100]); }
     x = csv(t.inventory);
-    for (const r of x.rows) { const m = mi[r[c('Body Sticker Serial Number')]], n = r[c('Product')]; if (!m || m.inst !== 'AtLocation' || /PLACEHO/i.test(n)) continue;
+    for (const r of x.rows) { const m = mi[r[c('Body Sticker Serial Number')]], n = r[c('Product')]; if (!m || /PLACEHO/i.test(n)) continue;
       { const q = P[pid(n)]; q.c ||= r[c('Product Code')]; }
       m.sp.push([r[c('Channel code')].replace('S-', ''), pid(n), num(r[c('Capacity')]), num(r[c('Available Products')]), /yes/i.test(r[c('Motor Locked')]) ? 1 : 0, num(r[c('Price')])]); }
     // No sales column in this country's currency: estimate the value from units sold and the prices in the machines
