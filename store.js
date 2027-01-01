@@ -1,6 +1,6 @@
 // Shared records. Uses the artifact database when there is one, otherwise this browser's storage.
 const Store = (() => {
-  const C = { settings: {}, stock: {}, costs: {}, plans: {}, routes: {}, visits: {}, pos: {}, log: {}, recs: {}, master: {}, journey: {}, hist: {}, van: {}, check: {}, dataset: {} }; let db = null, cb = () => {}, mode = 'starting';
+  const C = { settings: {}, stock: {}, costs: {}, plans: {}, routes: {}, visits: {}, pos: {}, log: {}, recs: {}, master: {}, journey: {}, hist: {}, van: {}, check: {}, einv: {}, dataset: {} }; let db = null, cb = () => {}, mode = 'starting';
   const key = c => 'vend.' + c;
   const un = o => { const r = { ...o }; if (typeof r.j === 'string') { try { r.v = JSON.parse(r.j); } catch { r.v = {}; } } return r; };
   async function init(onchange) {
