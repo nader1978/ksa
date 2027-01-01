@@ -7,6 +7,7 @@ const Src = (() => {
   const clear = () => { if (!box?.open) F = new Map(); };
   // Each source: name, what it gives, size, where to change it
   const SRC = {
+    gl: ['Journal entries', 'Everything posted in the books', () => `${nf(Books.count())} entries`, 'journals'],
     term: ['Terminals, Invenda file', 'Machine names, locations, active and online state', () => `${nf(D.M.length)} machines`, 'integration'],
     inv: ['Global Inventory Data, Invenda file', 'Stock, capacity, price and lock of every spiral', () => `${nf(sum(D.M, m => m.sp.length))} spirals`, 'integration'],
     prod: ['Top Selling Products, Invenda file', 'Units and sales of each product in each machine', () => `${nf(sum(D.M, m => m.sl.length))} lines`, 'integration'],
