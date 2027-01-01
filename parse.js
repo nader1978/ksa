@@ -35,6 +35,8 @@
     if (!s || /^IVM-Mars/.test(name)) return { place: 'Not installed', city: '', zone: '', client: 'Not installed', site: 'Not installed', seg: 'Not set' };
     const m = s.match(/[-,]\s*([A-Z]{3})\s*-\s*INC/); const code = m ? m[1] : '';
     let body = clean(m ? s.slice(0, m.index) : s); const parts = body.split(',').map(clean).filter(Boolean);
+    const other = typeof Ctry !== 'undefined' && !Ctry.sa ? Ctry.cfg : null;
+    if (other) { const la = parts[parts.length - 1] || '', f = t => (other.city.find(([r]) => r.test(t)) || [])[1], zone = f(la) || f(body) || 'Not stated', pl = clean((parts.length > 1 && f(la) ? parts.slice(0, -1).join(', ') : body)), client = short(pl); return { place: pl, city: zone, zone, client, site: client + ' · ' + zone, seg: SEG[code] || 'Not set' }; }
     let city = ''; const last = parts[parts.length - 1] || '';
     if (/hotel.*mac+a|mac+a.*hotel/i.test(body)) city = 'Makkah';
     for (const [r, c] of CITY) if (!city && r.test(last)) city = c;
@@ -62,7 +64,7 @@
     const MAP = { 'M&M Peanut 45g': "M&M's Peanut 45g", 'Capri Sun Mixed Fruit': 'Capri-Sun Mixed Fruit 200ml', 'Coca Cola 250ml': 'Coca-Cola Original Taste 250ml', 'Coca-Cola Original': 'Coca-Cola Original Taste 250ml', 'Malteser 38g': 'Maltesers 37g', 'Red Bull Original': 'Red Bull 250ml', 'Red Bull Sugar Free': 'Red Bull Sugar Free 250ml', "Lay's Tomato Ketchup Potato Chips": "Lay's Tomato Ketchup", "Lay's Forno Black Pepper": "Lay's Forno Black Pepper 40g", 'Extra refreshers spearmint 15.6g': 'Extra Refreshers Spearmint HB', 'Extra Refreshers Tropical': 'Extra Refreshers Tropical HB', 'Baton Twix 50g': 'Twix 50g', 'Skittles Sours': 'Skittles Sours 38g', 'Sprite': 'Sprite 250ml', 'Baton Snickers Creamy Peanut Butter 36.5g': 'Snickers Creamy Peanut 36.5g', 'Snickers Creamy Peanut Butter 36.5g - Single - Standard - DE': 'Snickers Creamy Peanut 36.5g' };
     return MAP[x] || x; };
   function build(t) {
-    const P = [], pi = {}, M = [], mi = {}, flags = {};
+    const cur = typeof Ctry !== 'undefined' ? Ctry.cfg.cur : 'SAR', rev = x => x.col('Revenue ' + cur), P = [], pi = {}, M = [], mi = {}, flags = {};
     const pid = n => { const c = canon(n); if (!(c in pi)) { pi[c] = P.length; P.push({ n: c, g: group(c), s: (SUP.find(([r]) => r.test(c)) || [0, 'Other'])[1] }); } return pi[c]; };
     let x = csv(t.terminals), c = n => x.col(n);
     for (const r of x.rows) {
@@ -73,14 +75,17 @@
       mi[id] = m; M.push(m);
     }
     x = csv(t.earnings);
-    for (const r of x.rows) { const m = mi[serial(r[c('Terminal')])]; if (m) { m.u += num(r[c('Sales')]); m.r += num(r[c('Revenue SAR')]); } else flags.orphan = (flags.orphan || 0) + 1; }
+    for (const r of x.rows) { const m = mi[serial(r[c('Terminal')])]; if (m) { m.u += num(r[c('Sales')]); m.r += num(r[rev(x)]); } else flags.orphan = (flags.orphan || 0) + 1; }
     x = csv(t.products); const agg = {};
-    for (const r of x.rows) { const m = mi[r[c('Body Sticker Serial Number')]]; if (!m) continue; const p = pid(r[c('Product')]), k = m.id + '|' + p; (agg[k] ||= [m, p, 0, 0]); agg[k][2] += num(r[c('Sales')]); agg[k][3] += num(r[c('Revenue SAR')]); }
+    for (const r of x.rows) { const m = mi[r[c('Body Sticker Serial Number')]]; if (!m) continue; const p = pid(r[c('Product')]), k = m.id + '|' + p; (agg[k] ||= [m, p, 0, 0]); agg[k][2] += num(r[c('Sales')]); agg[k][3] += num(r[rev(x)]); }
     for (const k in agg) { const [m, p, u, r] = agg[k]; m.sl.push([p, u, Math.round(r * 100) / 100]); }
     x = csv(t.inventory);
     for (const r of x.rows) { const m = mi[r[c('Body Sticker Serial Number')]], n = r[c('Product')]; if (!m || m.inst !== 'AtLocation' || /PLACEHO/i.test(n)) continue;
       { const q = P[pid(n)]; q.c ||= r[c('Product Code')]; }
       m.sp.push([r[c('Channel code')].replace('S-', ''), pid(n), num(r[c('Capacity')]), num(r[c('Available Products')]), /yes/i.test(r[c('Motor Locked')]) ? 1 : 0, num(r[c('Price')])]); }
+    // No sales column in this country's currency: estimate the value from units sold and the prices in the machines
+    if (rev(csv(t.earnings.slice(0, t.earnings.indexOf('\n') + 1))) < 0) { flags.noRev = cur; const all = {}; for (const m of M) for (const q of m.sp) if (q[5] > 0) { const a = all[q[1]] ||= [0, 0]; a[0] += q[5]; a[1]++; } for (const m of M) { const own = {}; for (const q of m.sp) if (q[5] > 0) own[q[1]] = q[5]; let sum = 0; for (const l of m.sl) { l[2] = Math.round(l[1] * (own[l[0]] || (all[l[0]] ? all[l[0]][0] / all[l[0]][1] : 0)) * 100) / 100; sum += l[2]; } m.r = sum; } }
+    if (!M.some(m => m.r)) { x = csv(t.earnings); const best = x.h.map((h, i) => [h, /^Revenue [A-Z]{3}$/.test(h) ? x.rows.reduce((q, r) => q + num(r[i]), 0) : 0]).sort((p, q) => q[1] - p[1])[0]; if (best?.[1] > 0) flags.otherCur = best[0].slice(8); }
     for (const m of M) m.r = Math.round(m.r * 100) / 100;
     return { P, M, flags };
   }

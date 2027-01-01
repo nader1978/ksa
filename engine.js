@@ -39,7 +39,7 @@
   // Live view of one machine: sellable stock, capacity and daily demand for every product
   function view(m, D, S, costs) {
     const by = {};
-    for (const s of m.sp) { const o = by[s[1]] ||= { p: s[1], av: 0, cap: 0, lock: 0, d: 0, pr: 0, n: 0, prs: 0 }; if (s[4]) { o.lock += s[3]; continue; } o.av += s[3]; o.cap += s[2]; o.n++; if (s[5] > 0 && s[5] < 30) o.pr = Math.max(o.pr, s[5]); }
+    for (const s of m.sp) { const o = by[s[1]] ||= { p: s[1], av: 0, cap: 0, lock: 0, d: 0, pr: 0, n: 0, prs: 0 }; if (s[4]) { o.lock += s[3]; continue; } o.av += s[3]; o.cap += s[2]; o.n++; if (s[5] > 0 && s[5] < 30 * (S.pk || 1)) o.pr = Math.max(o.pr, s[5]); }
     for (const [p, u, r] of m.sl) { const o = by[p] ||= { p, av: 0, cap: 0, lock: 0, d: 0, pr: 0, n: 0 }; o.d = u / S.days; if (u > 0 && r > 0) o.pr = r / u; }
     const L = Object.values(by).filter(o => o.cap > 0);
     // Units in the product file run slightly above the machine file; scale to the machine total
@@ -88,7 +88,7 @@
   const far = (m, S) => m.dep && km({ site: '', zone: m.dep }, { site: '', zone: m.zone }, S) > 150;
   function job(m, D, S, L, sp) { // what a visit delivers
     const items = []; let qty = 0, retail = 0, pal = 0;
-    for (const s of sp) { if (s[4]) continue; const q = Math.round(s[2] - s[3]); if (q > 0) { items.push([s[0], s[1], q]); qty += q; const o = L.find(o => o.p === s[1]); retail += q * (s[5] < 30 && s[5] > 0 ? s[5] : o?.pr || 0); pal += q / (S.grp[D.P[s[1]].g]?.[2] || 4000); } }
+    for (const s of sp) { if (s[4]) continue; const q = Math.round(s[2] - s[3]); if (q > 0) { items.push([s[0], s[1], q]); qty += q; const o = L.find(o => o.p === s[1]); retail += q * (s[5] < 30 * (S.pk || 1) && s[5] > 0 ? s[5] : o?.pr || 0); pal += q / (S.grp[D.P[s[1]].g]?.[2] || 4000); } }
     const H = far(m, S) ? S.farCycle : S.cycle, G1 = gain(L, H);
     return { ...m, H, act: m.day * H, tgt: m.day * H * (1 + S.growth / 100), items, qty, retail, pal: pal * (1 + S.buffer / 100), g: G1.g, rev: G1.rev, wk: lostOver(L, 7), pctNow: m.cap ? sp.reduce((a, s) => a + (s[4] ? 0 : s[3]), 0) / m.cap * 100 : 0, min: S.base + qty * S.sec / 60 };
   }
@@ -115,7 +115,7 @@
             const nx = sl % 6 === 5 ? 'off' : (a => a.some(isFar) ? 'far' : a.length ? 'near' : 'empty')(on(sl + 1)), from = at[f.v] || null, due = new Set(dueIds), mk = ms => finish({ van: f.v, driver: f.n, depot: f.d, ms, from, next: nx }, D, S), good = r => !faults(r, S).length;
             const man = J[f.v]?.mode === 'man'; let ms = C.filter(j => due.has(j.id) && j.rt === f.v).map(j => ({ ...j, why: man ? 'Operations Lead' : 'Journey' })), r = ms.length ? mk(ms) : null;
             while (!man && r && !good(r)) { ms = [...ms].sort((a, b) => a.w - b.w).slice(1); r = ms.length ? mk(ms) : null; }
-            const urg = man ? [] : C.filter(j => guard - j.x.v >= 2 && !ms.some(m => m.id === j.id) && !due.has(j.id) && j.g > 12 && (j.rt !== f.v || j.crit || j.wk > j.day * 7 * .2) && (!tooFar(j, f.d, S) || ms.some(m => m.zone === j.zone))).sort((a, b) => b.w - a.w); let miss = 0;
+            const urg = man ? [] : C.filter(j => guard - j.x.v >= 2 && !ms.some(m => m.id === j.id) && !due.has(j.id) && j.g > 12 * (S.pk || 1) && (j.rt !== f.v || j.crit || j.wk > j.day * 7 * .2) && (!tooFar(j, f.d, S) || ms.some(m => m.zone === j.zone))).sort((a, b) => b.w - a.w); let miss = 0;
             for (const j of urg) { if (miss > 12) break; if (far(j, S) && !ms.some(m => m.zone === j.zone) && ms.length) continue; const t = [...ms, { ...j, why: j.rt === f.v ? 'Urgent' : 'Cover' }], n = mk(t); if (good(n) && n.net >= (r ? r.net : 0)) { ms = t; r = n; } else miss++; }
             if (!r && from && prev[f.v]) { Object.assign(prev[f.v], finish({ ...prev[f.v], next: 'empty' }, D, S)); at[f.v] = null; if (prev[f.v].ret) continue; } else if (!r && from) at[f.v] = null;
             if (r) { ms.forEach(j => used.add(j.id)); routes.push(r); prev[f.v] = r; at[f.v] = r.stay && !r.ret ? { site: r.last.site, zone: r.last.zone } : null; if (r.ret) block[f.v] = next(dt); } continue;
@@ -151,7 +151,7 @@
   function buildRoutes(rows, M) {
     const by = {}, vm = {}, fleet = []; for (const r of rows) if (r.code) (by[r.code] ||= []).push(r);
     for (const c of Object.keys(by).sort()) { const a = by[c], t = top(a.map(r => r.drv)).filter(([, n]) => n >= a.length * .2), many = t.length > 1, id = c.replace(/[^\w-]+/g, '-');
-      for (const [drv] of many ? t : [t[0] || ['']]) { const v = many ? id + '-' + drv.replace(/[^\w-]+/g, '') : id, mine = a.filter(r => many ? r.drv === drv : true); for (const r of mine) vm[r.id] = { rt: v, rg: nreg(r.reg || '') }; fleet.push({ v, d: top(mine.map(r => M[r.id] ? depotOf(M[r.id].zone) : ''))[0]?.[0] || 'Jeddah', n: /^required$/i.test(drv) ? '' : drv }); } }
+      for (const [drv] of many ? t : [t[0] || ['']]) { const v = many ? id + '-' + drv.replace(/[^\w-]+/g, '') : id, mine = a.filter(r => many ? r.drv === drv : true); for (const r of mine) vm[r.id] = { rt: v, rg: typeof Ctry !== 'undefined' && !Ctry.sa ? '' : nreg(r.reg || '') }; fleet.push({ v, d: top(mine.map(r => M[r.id] ? depotOf(M[r.id].zone) : ''))[0]?.[0] || Object.keys(DEPZ)[0], n: /^required$/i.test(drv) ? '' : drv }); } }
     return { fleet, vm };
   }
   // Every machine gets a route: the listed one when the machine is still in that region, otherwise the route already serving its site or area

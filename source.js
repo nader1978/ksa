@@ -11,7 +11,7 @@ const Src = (() => {
     inv: ['Global Inventory Data, Invenda file', 'Stock, capacity, price and lock of every spiral', () => `${nf(sum(D.M, m => m.sp.length))} spirals`, 'integration'],
     prod: ['Top Selling Products, Invenda file', 'Units and sales of each product in each machine', () => `${nf(sum(D.M, m => m.sl.length))} lines`, 'integration'],
     earn: ['Top Earning Terminals, Invenda file', 'Units and sales of each machine', () => `${nf(D.M.filter(m => m.r > 0).length)} machines with sales`, 'integration'],
-    rt: ['Route list', 'Route and dedicated driver of each machine', () => S.realRoutes ? 'Imported list' : 'KSA_Routes.xlsx', 'routes'],
+    rt: ['Route list', 'Route and dedicated driver of each machine', () => S.realRoutes ? 'Imported list' : Ctry.sa ? 'KSA_Routes.xlsx' : 'Temporary routes', 'routes'],
     set: ['Settings', 'Costs, van, speeds and targets. Starting assumptions until you replace them', () => 'Typed', 'settings'],
     jr: ['Journey plan', 'Which days each machine is visited', () => `${S.fleet.length} routes`, 'journey'],
     pl: ['Visit plan', 'Trips, loads and costs of the next working days', () => `${nf(sum(weekPlan(), d => d.routes.length + d.sent.length))} trips`, 'planning'],
