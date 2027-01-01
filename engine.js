@@ -2,13 +2,15 @@
 (function (G) {
   const DEF = {
     days: 31, growth: 15, cycle: 7, farCycle: 14, gap: 3, bonus: 40, horizon: 6, off: 5, buffer: 10, minFill: 30,
-    pallets: 6, shift: 10, longShift: 14, base: 8, sec: 4, siteMin: 10, kmhCity: 35, kmhRoad: 90, road: 1.3,
-    fuel: 2.21, kml: 7, run: 0.25, vanDay: 180, wage: 4500, workDays: 26, away: 150,
+    pallets: 6, shift: 10, longShift: 12, maxLeg: 130, maxDrive: 6, breakAfter: 4.5, breakMin: 45, base: 8, sec: 4, siteMin: 10, kmhCity: 35, kmhRoad: 90, road: 1.3,
+    fuel: 2.21, kml: 7, run: 0.25, vanDay: 180, wage: 4500, workDays: 26, away: 300,
     vat: 15, commission: 10, fee: 1, overhead: 0, depr: 0, safety: 5, review: 7, lead: 7,
     fleet: [{ v: 'JED-1', d: 'Jeddah', n: '' }, { v: 'JED-2', d: 'Jeddah', n: '' }, { v: 'JED-3', d: 'Jeddah', n: '' }, { v: 'KAIA-1', d: 'Jeddah airport', n: '' }, { v: 'KAIA-2', d: 'Jeddah airport', n: '' }, { v: 'RUH-1', d: 'Riyadh', n: '' }, { v: 'RUH-2', d: 'Riyadh', n: '' }, { v: 'DMM-1', d: 'Dammam', n: '' }],
     grp: { // cost % of price without VAT, units per carton, units per pallet
       'Water': [40, 24, 1728], 'Soft drinks': [60, 24, 2592], 'Energy drinks': [65, 24, 2592], 'Coffee and milk': [65, 12, 2400], 'Chips': [60, 14, 1200], 'Chocolate and candy': [62, 24, 9600], 'Biscuits and nuts': [60, 24, 5000], 'Gum': [50, 30, 12000] },
-    own: 1, mode: 'journey', startAt: 8, maxLoss: 5, wLost: 1, wKm: 1, wEmp: 1, emptyDay: 1, weeks: [100, 100, 100, 100, 100, 100, 100, 100], geo: {}, mgrow: {}
+    own: 1, mode: 'journey', startAt: 8, maxLoss: 5, wLost: 1, wKm: 1, wEmp: 1, emptyDay: 1, weeks: [100, 100, 100, 100, 100, 100, 100, 100], geo: {}, mgrow: {},
+    // Road kilometres between cities. Typical figures, editable in Settings
+    cities: { 'Jeddah|Jeddah airport': 25, 'Jeddah|KAEC': 125, 'Jeddah|Makkah': 80, 'Jeddah|Taif': 170, 'Jeddah|Yanbu': 337, 'Jeddah|Madinah': 420, 'Jeddah airport|KAEC': 105, 'Jeddah airport|Makkah': 95, 'Jeddah airport|Taif': 185, 'KAEC|Yanbu': 220, 'KAEC|Madinah': 320, 'KAEC|Makkah': 195, 'Makkah|Taif': 90, 'Makkah|Yanbu': 375, 'Makkah|Madinah': 440, 'Taif|Yanbu': 465, 'Taif|Madinah': 520, 'Madinah|Yanbu': 220, 'Al Kharj|Riyadh': 90, 'Muzahmiya|Riyadh': 60, 'Qassim|Riyadh': 350, 'Al Kharj|Muzahmiya': 125, 'Al Kharj|Qassim': 440, 'Muzahmiya|Qassim': 330, 'Al Hassa|Dammam': 150 }
   };
   const Z = { 'Jeddah': [21.54, 39.19, 10], 'Jeddah airport': [21.68, 39.16, 2], 'KAEC': [22.4, 39.1, 5], 'Makkah': [21.42, 39.83, 7], 'Taif': [21.27, 40.42, 8], 'Yanbu': [24.0, 38.15, 9], 'Madinah': [24.47, 39.61, 7], 'Riyadh': [24.71, 46.68, 14], 'Al Kharj': [24.15, 47.31, 7], 'Muzahmiya': [24.47, 46.27, 4], 'Qassim': [26.33, 43.97, 9], 'Dammam': [26.39, 50.05, 10], 'Al Hassa': [25.38, 49.59, 8] };
   const DEPZ = { 'Jeddah': ['Jeddah', 'KAEC', 'Makkah', 'Taif', 'Yanbu', 'Madinah'], 'Jeddah airport': ['Jeddah airport'], 'Riyadh': ['Riyadh', 'Al Kharj', 'Muzahmiya', 'Qassim'], 'Dammam': ['Dammam', 'Al Hassa'] };
@@ -22,8 +24,13 @@
     const ga = S.geo[a.site], gb = S.geo[b.site];
     if (ga && gb) return Math.max(1, hav(ga, gb) * S.road);
     if (a.zone === b.zone) return Z[a.zone] ? Z[a.zone][2] : 10;
+    // Different cities: the road distance between them, adjusted when the exact places are known
+    const c = city(a.zone, b.zone, S), line = hav(Z[a.zone] || [0, 0], Z[b.zone] || [0, 0]); if (c) return ga || gb ? Math.max(c * .6, c / line * hav(ga || Z[a.zone], gb || Z[b.zone])) : c;
     return Math.max(8, hav(ga || Z[a.zone], gb || Z[b.zone]) * S.road);
   }
+  const city = (x, y, S) => S.cities?.[[x, y].sort().join('|')];
+  // Rest the driver must take for this much driving
+  const rest = (d, S) => S.breakAfter > 0 ? Math.max(0, Math.ceil(d / (S.breakAfter * 60) - 1e-6) - 1) * S.breakMin : 0;
   const mins = (k, S) => { const c = Math.min(k, 30); return (c / S.kmhCity + (k - c) / S.kmhRoad) * 60; };
   const unitCost = (P, S, pr, ov) => ov > 0 ? ov : pr / (1 + S.vat / 100) * (S.grp[P.g]?.[0] ?? 60) / 100;
   // Margin kept per unit sold: price without VAT, less goods, location commission and card fee
@@ -55,19 +62,29 @@
     }
     return out;
   }
-  const routeCost = (k, days, S) => { const fuel = k / S.kml * S.fuel, run = k * S.run, van = S.vanDay, drv = S.wage / S.workDays, away = k > 400 ? S.away : 0; return { fuel, run, van, drv, away, total: fuel + run + van + drv + away }; };
+  const routeCost = (k, nights, S) => { const fuel = k / S.kml * S.fuel, run = k * S.run, van = S.vanDay, drv = S.wage / S.workDays, away = nights * S.away; return { fuel, run, van, drv, away, total: fuel + run + van + drv + away }; };
 
-  function finish(route, D, S) { // order stops, load, times, costs
+  // One working day of a van. route.from: where the driver slept (none = warehouse). route.next: what the next working day holds (far, near, empty, off)
+  function finish(route, D, S) {
+    route = { ...route, ms: route.ms.map(m => ({ ...m })) }; // trial trips must not change each other's times
     const by = {}; for (const m of route.ms) (by[m.site] ||= { site: m.site, zone: m.zone, ms: [] }).ms.push(m);
-    let left = Object.values(by), cur = { site: '', zone: route.depot }, k = 0, t = 0; const stops = [];
-    while (left.length) { left.sort((a, b) => km(cur, a, S) - km(cur, b, S) || b.ms.length - a.ms.length); const s = left.shift(); s.km = km(cur, s, S); k += s.km; t += mins(s.km, S) + S.siteMin; s.at = t; for (const m of s.ms) t += S.base + m.qty * S.sec / 60; stops.push(s); cur = s; }
-    const back = stops.length ? km(cur, { site: '', zone: route.depot }, S) : 0; k += back; t += mins(back, S);
-    const load = {}; let pal = 0, units = 0, retail = 0, rev = 0, g = 0, risk = 0, act = 0, tgt = 0;
-    for (const m of route.ms) { for (const [, p, q] of m.items) { load[p] = (load[p] || 0) + q; } units += m.qty; retail += m.retail; rev += m.rev; g += m.g; risk += m.wk; act += m.act; tgt += m.tgt; }
-    for (const p in load) { load[p] = Math.ceil(load[p] * (1 + S.buffer / 100)); pal += load[p] / (S.grp[D.P[p].g]?.[2] || 4000); }
-    const cost = routeCost(k, 1, S);
-    return { ...route, stops, km: k, min: t, load, pal, units, loadUnits: Object.values(load).reduce((a, b) => a + b, 0), retail, rev, g, risk, act, tgt, cost, net: g - cost.total };
+    const hub = { site: '', zone: route.depot }, leg = (a, b) => { const d = km(a, b, S); return [d, mins(d, S)]; }; let left = Object.values(by), cur = route.from || hub, k = 0, t = 0, dr = 0, brk = 0, work = 0, bad = 0, first = 1; const stops = [];
+    const go = (d, m) => { k += d; dr += m; t += m; const b = rest(dr, S); if (b > brk) { t += b - brk; brk = b; } };
+    while (left.length) { left.sort((a, b) => km(cur, a, S) - km(cur, b, S) || b.ms.length - a.ms.length); const s = left.shift(); [s.km, s.tm] = leg(cur, s); if (!first && s.km > S.maxLeg) bad++; first = 0; const t0 = t; go(s.km, s.tm); s.rest = Math.round(t - t0 - s.tm); t += S.siteMin; s.at = t; for (const m of s.ms) { m.eta = t; const w = S.base + m.qty * S.sec / 60; t += w; work += w; m.out = t; } stops.push(s); cur = s; }
+    let stay = '', ret = null, home = 0; if (stops.length || route.from) { const [d, m] = leg(cur, hub), fr = 2 * m > S.maxDrive * 60; if (fr && route.next === 'far') stay = cur.zone; else if (stops.length && route.next === 'empty' && dr + m > S.maxDrive * 60) { stay = cur.zone; ret = { km: d, min: m + rest(m, S) }; k += d; } else { go(d, m); home = d; } }
+    const own = {}; let units = 0, retail = 0, rev = 0, g = 0, risk = 0, act = 0, tgt = 0;
+    for (const m of route.ms) { for (const [, p, q] of m.items) own[p] = (own[p] || 0) + q; units += m.qty; retail += m.retail; rev += m.rev; g += m.g; risk += m.wk; act += m.act; tgt += m.tgt; }
+    for (const p in own) own[p] = Math.ceil(own[p] * (1 + S.buffer / 100));
+    const cost = routeCost(k, stay ? 1 : 0, S), long = !!(route.from || stay || route.ms.some(m => km(hub, { site: '', zone: m.zone }, S) > 150));
+    const o = { ...route, stops, km: k, min: t, drive: dr, brk, work, bad, stay, ret, home, last: cur, own, units, retail, rev, g, risk, act, tgt, cost, net: g - cost.total, lim: (long ? S.longShift : S.shift) * 60 }; return loadUp(o, own, D, S);
   }
+  function loadUp(r, load, D, S) { r.load = load; r.pal = 0; for (const p in load) r.pal += load[p] / (S.grp[D.P[p].g]?.[2] || 4000); r.loadUnits = Object.values(load).reduce((a, b) => a + b, 0); return r; }
+  // What is wrong with a day, if anything
+  const faults = (r, S) => [r.min > r.lim + 3 && 'time', r.drive > S.maxDrive * 60 + 3 && 'drive', r.bad && 'leg', r.pal > S.pallets && 'pallets'].filter(Boolean);
+  // On a trip with nights away, the van leaves the warehouse with the load of all its days
+  function tours(days, D, S) { const head = {}; for (const d of days) for (const r of d.routes) { if (r.from) { const h = head[r.van]; if (h) { const l = { ...h.load }; for (const p in r.own) l[p] = (l[p] || 0) + r.own[p]; loadUp(h, l, D, S); h.days++; } loadUp(r, {}, D, S); r.date = d.date; r.carried = h ? h.date : 'sent'; } else { loadUp(r, { ...r.own }, D, S); r.carried = ''; head[r.van] = r; r.date = d.date; r.days = 1; } if (!r.stay || r.ret) delete head[r.van]; } return days; }
+  // Too far to go and come back on one day
+  const tooFar = (m, d, S) => !!Z[m.zone] && 2 * mins(km({ site: '', zone: d }, { site: m.site, zone: m.zone }, S), S) > S.maxDrive * 60;
   const far = (m, S) => m.dep && km({ site: '', zone: m.dep }, { site: '', zone: m.zone }, S) > 150;
   function job(m, D, S, L, sp) { // what a visit delivers
     const items = []; let qty = 0, retail = 0, pal = 0;
@@ -75,51 +92,57 @@
     const H = far(m, S) ? S.farCycle : S.cycle, G1 = gain(L, H);
     return { ...m, H, act: m.day * H, tgt: m.day * H * (1 + S.growth / 100), items, qty, retail, pal: pal * (1 + S.buffer / 100), g: G1.g, rev: G1.rev, wk: lostOver(L, 7), pctNow: m.cap ? sp.reduce((a, s) => a + (s[4] ? 0 : s[3]), 0) / m.cap * 100 : 0, min: S.base + qty * S.sec / 60 };
   }
-  function plan(D, S, V, startISO, J) {
+  function plan(D, S, V, startISO, J, sent = {}) {
     const st = V.filter(m => m.known && m.dep && m.cap > 0 && m.L.some(o => o.d > 0)).map(m => ({ m, L: m.L.map(o => ({ ...o })), sp: m.sp.map(s => s.slice()), v: -99 }));
-    const days = []; let dt = new Date(startISO + 'T12:00:00');
+    const days = [], at = {}, prev = {}, block = {}; let dt = new Date(startISO + 'T12:00:00');
+    const next = d => { const n = new Date(d); n.setDate(n.getDate() + 1); return iso(n); }, took = (v, x, d) => { at[v] = x.stay && !x.ret ? x.last : null; if (x.ret) block[v] = next(d); }; { const y = new Date(dt); y.setDate(y.getDate() - 1); for (const v in sent[iso(y)] || {}) took(v, sent[iso(y)][v], y); }
     const drain = () => { for (const x of st) for (const o of x.L) { let u = Math.min(o.av, o.d); o.av -= u; for (const s of x.sp) { if (u <= 0) break; if (s[1] === o.p && !s[4]) { const k = Math.min(s[3], u); s[3] -= k; u -= k; } } } };
     let guard = 0;
-    while (days.length < S.horizon && guard++ < 20) {
+    while ((days.length < S.horizon || (days.length < S.horizon + 4 && Object.values(at).some(Boolean))) && guard++ < 24) {
       if (dt.getDay() !== S.off) {
         const jobs = st.filter(x => guard - x.v >= (S.mode === 'journey' ? 1 : far(x.m, S) ? 7 : S.gap)).map(x => ({ ...job(x.m, D, S, x.L, x.sp), x })).filter(j => (j.qty >= 15 || (j.qty > 0 && J?.[j.rt]?.mode === 'man')) && (j.g > 0 || S.mode === 'journey'));
         for (const j of jobs) { j.crit = j.pctNow < S.minFill; j.w = j.g + (j.crit ? S.bonus : 0); }
         const used = new Set(), routes = [];
         const away = new Set(S.fleet.filter(f => f.x).map(f => f.v)), known = new Set(S.fleet.map(f => f.v));
         for (const f of S.fleet) {
+          const gone = sent[iso(dt)]?.[f.v]; if (gone) { took(f.v, gone, dt); prev[f.v] = null; continue; } // already sent for this day
+          if (days.length >= S.horizon && !at[f.v]) continue; // only finish trips that are under way
           if (f.x) continue; // driver away: others at the same warehouse cover the machines
           const C = jobs.filter(j => !used.has(j.id) && (S.own ? j.rt === f.v || ((away.has(j.rt) || !known.has(j.rt)) && j.dep === f.d) : j.dep === f.d)); if (!C.length) continue;
-          if (J && S.own && S.mode === 'journey') {
-            const sl = slotOf(iso(dt), S), due = new Set(Object.entries(J[f.v]?.vm || {}).filter(([, x]) => x.s.includes(sl)).map(([id]) => id)), lim = ms => ((ms.some(m => far(m, S)) ? S.longShift : S.shift) * 60), mk = ms => finish({ van: f.v, driver: f.n, depot: f.d, ms }, D, S);
+          if (block[f.v] === iso(dt)) { block[f.v] = ''; continue; } // driving home after a night away
+          const sl = slotOf(iso(dt), S), vm = J?.[f.v]?.vm || {}, on = x => Object.entries(vm).filter(([, v]) => v.s.includes(x)).map(([id]) => id), isFar = id => st.some(x => x.m.id === id && tooFar(x.m, f.d, S)), dueIds = J && S.own ? on(sl) : [], J2 = S.mode === 'journey' || at[f.v] || dueIds.some(isFar);
+          if (J && S.own && J2) {
+            const nx = sl % 6 === 5 ? 'off' : (a => a.some(isFar) ? 'far' : a.length ? 'near' : 'empty')(on(sl + 1)), from = at[f.v] || null, due = new Set(dueIds), mk = ms => finish({ van: f.v, driver: f.n, depot: f.d, ms, from, next: nx }, D, S), good = r => !faults(r, S).length;
             const man = J[f.v]?.mode === 'man'; let ms = C.filter(j => due.has(j.id) && j.rt === f.v).map(j => ({ ...j, why: man ? 'Operations Lead' : 'Journey' })), r = ms.length ? mk(ms) : null;
-            while (!man && r && ms.length > 1 && (r.min > lim(ms) || r.pal > S.pallets)) { ms = [...ms].sort((a, b) => a.w - b.w).slice(1); r = mk(ms); }
-            const urg = man ? [] : C.filter(j => guard - j.x.v >= 2 && !ms.some(m => m.id === j.id) && !due.has(j.id) && j.g > 12 && (j.rt !== f.v || j.crit || j.wk > j.day * 7 * .2)).sort((a, b) => b.w - a.w); let miss = 0;
-            for (const j of urg) { if (miss > 12) break; if (far(j, S) && !ms.some(m => m.zone === j.zone) && ms.length) continue; const t = [...ms, { ...j, why: j.rt === f.v ? 'Urgent' : 'Cover' }], n = mk(t); if (n.min <= lim(t) && n.pal <= S.pallets && n.net >= (r ? r.net : 0)) { ms = t; r = n; } else miss++; }
-            if (r) { ms.forEach(j => used.add(j.id)); routes.push(r); } continue;
+            while (!man && r && !good(r)) { ms = [...ms].sort((a, b) => a.w - b.w).slice(1); r = ms.length ? mk(ms) : null; }
+            const urg = man ? [] : C.filter(j => guard - j.x.v >= 2 && !ms.some(m => m.id === j.id) && !due.has(j.id) && j.g > 12 && (j.rt !== f.v || j.crit || j.wk > j.day * 7 * .2) && (!tooFar(j, f.d, S) || ms.some(m => m.zone === j.zone))).sort((a, b) => b.w - a.w); let miss = 0;
+            for (const j of urg) { if (miss > 12) break; if (far(j, S) && !ms.some(m => m.zone === j.zone) && ms.length) continue; const t = [...ms, { ...j, why: j.rt === f.v ? 'Urgent' : 'Cover' }], n = mk(t); if (good(n) && n.net >= (r ? r.net : 0)) { ms = t; r = n; } else miss++; }
+            if (!r && from && prev[f.v]) { Object.assign(prev[f.v], finish({ ...prev[f.v], next: 'empty' }, D, S)); at[f.v] = null; if (prev[f.v].ret) continue; } else if (!r && from) at[f.v] = null;
+            if (r) { ms.forEach(j => used.add(j.id)); routes.push(r); prev[f.v] = r; at[f.v] = r.stay && !r.ret ? { site: r.last.site, zone: r.last.zone } : null; if (r.ret) block[f.v] = next(dt); } continue;
           }
           let best = null;
           for (const seed of new Set(C.map(j => j.zone))) {
-            const ms = [], got = new Set(), dz = { site: '', zone: f.d }; let cur = dz, t = 0, k = 0, pal = 0, far = km(dz, { site: '', zone: seed }, S) > 150, lim = (far ? S.longShift : S.shift) * 60;
+            const ms = [], got = new Set(), dz = { site: '', zone: f.d }; let cur = dz, t = 0, k = 0, dv = 0, pal = 0, far = km(dz, { site: '', zone: seed }, S) > 150, lim = (far ? S.longShift : S.shift) * 60;
             for (;;) {
               let b = null, bs = 0;
-              for (const j of C) { if (got.has(j.id) || (!ms.length && j.zone !== seed) || (far && j.zone !== seed) || pal + j.pal > S.pallets) continue;
-                const d = km(cur, j, S), add = mins(d, S) + (d ? S.siteMin : 0) + j.min, back = mins(km(j, dz, S), S);
-                if (t + add + back > lim) continue;
+              for (const j of C) { if (tooFar(j, f.d, S) || got.has(j.id) || (!ms.length && j.zone !== seed) || (far && j.zone !== seed) || pal + j.pal > S.pallets) continue;
+                const d = km(cur, j, S); if (ms.length && d > S.maxLeg) continue; const add = mins(d, S) + (d ? S.siteMin : 0) + j.min, back = mins(km(j, dz, S), S);
+                if (t + add + back > lim || dv + mins(d, S) + back > S.maxDrive * 60) continue;
                 const c = d * (S.fuel / S.kml + S.run), sc = (j.w - c) / (add + (ms.length ? 0 : 0)); if (sc > bs) { bs = sc; b = [j, add, d]; } }
-              if (!b) break; ms.push(b[0]); got.add(b[0].id); t += b[1]; k += b[2]; pal += b[0].pal; cur = b[0];
+              if (!b) break; ms.push(b[0]); got.add(b[0].id); t += b[1]; k += b[2]; dv += mins(b[2], S); pal += b[0].pal; cur = b[0];
             }
             if (!ms.length) continue; k += km(cur, dz, S);
-            const net = ms.reduce((a, j) => a + j.w, 0) - routeCost(k, 1, S).total;
+            const net = ms.reduce((a, j) => a + j.w, 0) - routeCost(k, 0, S).total;
             if (!best || net > best.net) best = { net, ms };
           }
-          if (best && best.net > 0) { best.ms.forEach(j => used.add(j.id)); routes.push(finish({ van: f.v, driver: f.n, depot: f.d, ms: best.ms }, D, S)); }
+          if (best && best.net > 0) { let ms = best.ms, r; do r = finish({ van: f.v, driver: f.n, depot: f.d, ms, next: 'near' }, D, S); while (faults(r, S).length && (ms = ms.slice(0, -1)).length); if (ms.length) { ms.forEach(j => used.add(j.id)); routes.push(r); } }
         }
         days.push({ date: iso(dt), routes });
         for (const j of jobs) if (used.has(j.id)) { j.x.v = guard; for (const o of j.x.L) o.av = o.cap; for (const s of j.x.sp) if (!s[4]) s[3] = s[2]; }
       }
       drain(); dt.setDate(dt.getDate() + 1);
     }
-    return days;
+    return tours(days, D, S);
   }
   const REGION = z => ({ 'Jeddah airport': 'JED', KAEC: 'JED', Jeddah: 'JED', 'Al Kharj': 'Riyadh', Muzahmiya: 'Riyadh', Qassim: 'Riyadh', 'Al Hassa': 'Dammam', Makkah: 'Macca' })[z] || z;
   const nreg = r => ({ RYD: 'Riyadh', DAM: 'Dammam', MAC: 'Macca', MADN: 'Madinah', YUN: 'Yanbu', Makkah: 'Macca', Jeddah: 'JED' })[r] || r;
@@ -157,40 +180,48 @@
   // Shared figures of one route: distances between its sites and the curve of every machine
   function bench(f, ms, S) {
     const hub = { site: '', zone: f.d }, st = [], ix = {}; for (const m of ms) if (!(m.site in ix)) { ix[m.site] = st.length; st.push({ site: m.site, zone: m.zone, far: far({ dep: f.d, zone: m.zone }, S) }); }
-    const n = st.length, K = st.map(a => st.map(b => km(a, b, S))), H = st.map(a => km(hub, a, S)), memo = new Map(), perKm = S.fuel / S.kml + S.run, perMin = S.wage / S.workDays / S.shift / 60;
-    const trip = on => { const key = on.join(); let t = memo.get(key); if (t) return t; let left = [...on], cur = -1, k = 0, mn = 0; while (left.length) { let b = 0, bd = 1e9; left.forEach((x, i) => { const d = cur < 0 ? H[x] : K[cur][x]; if (d < bd) { bd = d; b = i; } }); cur = left.splice(b, 1)[0]; k += bd; mn += mins(bd, S) + S.siteMin; } if (on.length) { k += H[cur]; mn += mins(H[cur], S); } t = { k, mn, far: on.some(x => st[x].far) }; memo.set(key, t); return t; };
-    return { n, ix, trip, perKm, perMin, cv: Object.fromEntries(ms.map(m => [m.id, curve(m, S)])), sx: Object.fromEntries(ms.map(m => [m.id, ix[m.site]])) };
+    const n = st.length, K = st.map(a => st.map(b => km(a, b, S))), H = st.map(a => km(hub, a, S)), HM = H.map(k => mins(k, S)), AW = HM.map(m => 2 * m > S.maxDrive * 60), FR = st.map(a => a.far), memo = new Map(), legs = new Map(), perKm = S.fuel / S.kml + S.run, perMin = S.wage / S.workDays / S.shift / 60;
+    // Nearest-next tour of one day from a start point (-1 = warehouse)
+    const path = (sig, start) => { const key = start + ':' + sig; let p = legs.get(key); if (p) return p; let left = sig.split(',').map(Number), cur = start, k = 0, dr = 0, bad = 0, f = 1, fr = start >= 0; const c = left.length; while (left.length) { let b = 0, bd = 1e9; for (let i = 0; i < left.length; i++) { const d = cur < 0 ? H[left[i]] : K[cur][left[i]]; if (d < bd) { bd = d; b = i; } } cur = left.splice(b, 1)[0]; k += bd; dr += mins(bd, S); if (!f && bd > S.maxLeg) bad++; f = 0; fr ||= FR[cur]; } p = { k, dr, bad, cur, c, fr }; legs.set(key, p); return p; };
+    // One week: when the driver comes home, when he stays away
+    const week = sig => { const key = sig.join('|'); let w = memo.get(key); if (w) return w; const out = []; let pos = -1; for (let d = 0; d < 6; d++) { if (!sig[d]) { if (pos >= 0) pos = -1; out.push(null); continue; } const p = path(sig[d], pos), nx = d === 5 ? 'off' : !sig[d + 1] ? 'empty' : sig[d + 1].split(',').some(x => AW[x]) ? 'far' : 'near'; let { k, dr } = p, stay = 0, ret = 0; const from = pos >= 0; if (AW[p.cur] && nx === 'far') { stay = 1; pos = p.cur; } else if (nx === 'empty' && dr + HM[p.cur] > S.maxDrive * 60) { stay = 1; ret = 1; k += H[p.cur]; pos = -1; } else { k += H[p.cur]; dr += HM[p.cur]; pos = -1; } out.push({ k, dr, t: dr + rest(dr, S) + p.c * S.siteMin, bad: p.bad, stay, ret, from, lim: (p.fr || stay || from ? S.longShift : S.shift) * 60 }); } memo.set(key, out); return out; };
+    return { n, ix, st, AW, week, perKm, perMin, cv: Object.fromEntries(ms.map(m => [m.id, curve(m, S)])), sx: Object.fromEntries(ms.map(m => [m.id, ix[m.site]])) };
   }
-  // Cost of one working day in SAR: distance, working time, and a steep penalty above the shift or the van
-  const dayCost = (B, S, on, mn, pal) => { if (!on.length) return 0; const t = B.trip(on), T = t.mn + mn, lim = (t.far ? S.longShift : S.shift) * 60; return t.k * B.perKm * S.wKm + T * B.perMin + (t.k > 400 ? S.away : 0) + Math.max(0, T - lim * .95) * 8 + Math.max(0, pal - S.pallets) * 400; };
+  // Cost of one week in SAR: distance, working time, nights away, and steep penalties for anything a driver cannot do
+  const weekCost = (B, S, sig, mn, pal, o) => { const W = B.week(sig); let c = 0, load = 0; for (let d = 0; d < 6; d++) { const w = W[d]; if (!w) { load = 0; continue; } const T = w.t + mn[o + d]; load = (w.from ? load : 0) + pal[o + d]; c += w.k * B.perKm * S.wKm + (T + w.dr * .5) * B.perMin + w.stay * S.away + w.ret * 120 + Math.max(0, T - w.lim * .97) * 30 + Math.max(0, w.dr - S.maxDrive * 60) * 60 + w.bad * 5000 + Math.max(0, load - S.pallets) * 2000; } return c; };
   const vmCost = (c, g, S) => { let t = 0; for (const x of g) t += c.l[x] * S.wLost + c.e[x] * S.emptyDay * S.wEmp; return t; };
   const mo = new Map();
   // Best visit days for a route. fixed: {id: slots} stay where they are; freq: {id: T} keep that frequency
   function optimise(f, ms, S, fixed = {}, freq = {}) {
-    const key = JSON.stringify([f.v, f.d, ms.map(m => [m.id, m.site, fixed[m.id], freq[m.id], m.L.map(o => [o.p, +o.d.toFixed(3), o.cap, o.pr])]), ['wLost', 'wKm', 'wEmp', 'emptyDay', 'shift', 'longShift', 'base', 'sec', 'siteMin', 'kmhCity', 'kmhRoad', 'road', 'fuel', 'kml', 'run', 'wage', 'workDays', 'away', 'pallets', 'buffer', 'maxLoss', 'off'].map(k => S[k]), S.grp, Object.keys(S.geo).length]); const hit = mo.get(key); if (hit) return structuredClone(hit);
-    const B = bench(f, ms, S), cnt = Array.from({ length: 24 }, () => new Uint8Array(B.n)), mn = new Float64Array(24), pal = new Float64Array(24), at = {}, day = new Float64Array(24), on = d => { const a = []; for (let i = 0; i < B.n; i++) if (cnt[d][i]) a.push(i); return a; };
-    const put = (id, o, k) => { const c = B.cv[id], x = B.sx[id]; o.s.forEach((d, i) => { const g = o.g[(i - 1 + o.g.length) % o.g.length]; cnt[d][x] += k; mn[d] += k * (S.base + c.u[g] * S.sec / 60); pal[d] += k * c.p[g]; }); };
-    const cost = d => dayCost(B, S, on(d), mn[d], pal[d]);
+    const key = JSON.stringify([f.v, f.d, ms.map(m => [m.id, m.site, fixed[m.id], freq[m.id], m.L.map(o => [o.p, +o.d.toFixed(3), o.cap, o.pr])]), ['wLost', 'wKm', 'wEmp', 'emptyDay', 'shift', 'longShift', 'base', 'sec', 'siteMin', 'kmhCity', 'kmhRoad', 'road', 'fuel', 'kml', 'run', 'wage', 'workDays', 'away', 'pallets', 'buffer', 'maxLoss', 'off', 'maxLeg', 'maxDrive', 'breakAfter', 'breakMin', 'cities'].map(k => S[k]), S.grp, Object.keys(S.geo).length]); const hit = mo.get(key); if (hit) return structuredClone(hit);
+    const B = bench(f, ms, S), cnt = Array.from({ length: 24 }, () => new Uint8Array(B.n)), sig = Array(24).fill(''), mn = new Float64Array(24), pal = new Float64Array(24), at = {};
+    const put = (id, o, k) => { const c = B.cv[id], x = B.sx[id]; for (let i = 0; i < o.s.length; i++) { const d = o.s[i], g = o.g[(i - 1 + o.g.length) % o.g.length], was = cnt[d][x]; cnt[d][x] += k; if (!was !== !cnt[d][x]) { const a = []; for (let j = 0; j < B.n; j++) if (cnt[d][j]) a.push(j); sig[d] = a.join(); } mn[d] += k * (S.base + c.u[g] * S.sec / 60); pal[d] += k * c.p[g]; } };
+    const cost = w => weekCost(B, S, sig.slice(w * 6, w * 6 + 6), mn, pal, w * 6), weeks = o => o.w ||= [...new Set(o.s.map(d => Math.floor(d / 6)))], all4 = [0, 1, 2, 3], total = () => all4.reduce((a, w) => a + cost(w), 0);
     const opt = id => freq[id] ? ALL.filter(o => o.T === freq[id]) : ALL, free = ms.filter(m => !fixed[m.id]);
     for (const m of ms) if (fixed[m.id]) { at[m.id] = { s: fixed[m.id], g: gaps(fixed[m.id]), T: perOf(fixed[m.id]) }; put(m.id, at[m.id], 1); }
-    for (let d = 0; d < 24; d++) day[d] = cost(d);
     const place = ids => { // best common days for these machines, all others staying put
-      for (const id of ids) if (at[id]) put(id, at[id], -1); const old = ids.map(id => at[id]), base = Array.from({ length: 24 }, (_, d) => cost(d)); let b = null, bs = 1e15;
-      const A = ids.length > 1 ? opt(ids.find(i => freq[i]) || ids[0]) : opt(ids[0]);
-      for (const o of A) { let c = 0; for (const id of ids) c += vmCost(B.cv[id], o.g, S); if (c >= bs) continue; for (const id of ids) put(id, o, 1); for (const d of o.s) c += cost(d) - base[d]; for (const id of ids) put(id, o, -1); if (c < bs - 1e-6) { bs = c; b = o; } }
-      let keep = 0; if (old.every(Boolean)) { ids.forEach((id, i) => { keep += vmCost(B.cv[id], old[i].g, S); put(id, old[i], 1); }); for (let d = 0; d < 24; d++) keep += cost(d) - base[d]; ids.forEach((id, i) => put(id, old[i], -1)); if (keep <= bs + .01) { ids.forEach((id, i) => put(id, old[i], 1)); return false; } }
+      for (const id of ids) if (at[id]) put(id, at[id], -1); const old = ids.map(id => at[id]), base = all4.map(cost); let b = null, bs = 1e15;
+      const A = opt(ids.find(i => freq[i]) || ids[0]);
+      for (const o of A) { let c = 0; for (const id of ids) c += vmCost(B.cv[id], o.g, S); if (c >= bs) continue; for (const id of ids) put(id, o, 1); for (const w of weeks(o)) c += cost(w) - base[w]; for (const id of ids) put(id, o, -1); if (c < bs - 1e-6) { bs = c; b = o; } }
+      if (old.every(Boolean)) { let keep = 0; ids.forEach((id, i) => { keep += vmCost(B.cv[id], old[i].g, S); put(id, old[i], 1); }); for (const w of all4) keep += cost(w) - base[w]; if (keep <= bs + .01) return false; ids.forEach((id, i) => put(id, old[i], -1)); }
       ids.forEach(id => { at[id] = b; put(id, b, 1); }); return true; };
-    const bySite = {}; for (const m of free) (bySite[m.site] ||= []).push(m.id);
-    const order = Object.values(bySite).sort((a, b) => b.length - a.length); for (const ids of order) place(ids.filter(i => !freq[i]).length === ids.length ? ids : [ids[0]]); for (const m of free) if (!at[m.id]) place([m.id]);
+    // Cities too far for one day: a trip of several days with nights away. Tries each start day, length and how often it runs
+    const trip = (list, zs) => { for (const m of list) if (at[m.id]) { put(m.id, at[m.id], -1); delete at[m.id]; } const L = [...list].sort((a, b) => zs.indexOf(a.zone) - zs.indexOf(b.zone) || a.site.localeCompare(b.site)), base = total(); let best = null;
+      for (const T of [7, 14, 28]) { const wt = L.map(m => S.base + B.cv[m.id].u[T] * S.sec / 60 + 4), sm = wt.reduce((a, x) => a + x, 0); for (let n = 1; n <= 5; n++) for (let st = 0; st + n <= 6; st++) for (let w = 0; w < T / 7; w++) { let acc = 0; const pick = L.map((m, i) => { const d = Math.min(n - 1, Math.floor((acc + wt[i] / 2) / sm * n)); acc += wt[i]; const s0 = w * 6 + st + d, s = T === 7 ? [0, 1, 2, 3].map(x => s0 + x * 6) : T === 14 ? [s0, s0 + 12] : [s0]; return { T, s, g: gaps(s) }; }); let c = 0; L.forEach((m, i) => { c += vmCost(B.cv[m.id], pick[i].g, S); put(m.id, pick[i], 1); }); c += total() - base; L.forEach((m, i) => put(m.id, pick[i], -1)); if (!best || c < best.c) best = { c, pick }; } }
+      L.forEach((m, i) => { at[m.id] = best.pick[i]; put(m.id, best.pick[i], 1); }); return best.c; };
+    const farM = free.filter(m => B.AW[B.sx[m.id]] && !freq[m.id]), fz = [...new Set(farM.map(m => m.zone))], trips = () => { if (!farM.length) return; const sep = () => fz.reduce((a, z) => a + trip(farM.filter(m => m.zone === z), [z]), 0); let best = sep(), how = null; if (fz.length > 1) { const perms = fz.length === 2 ? [fz, [...fz].reverse()] : [fz, [...fz].reverse()]; for (const p of perms) { for (const m of farM) if (at[m.id]) { put(m.id, at[m.id], -1); delete at[m.id]; } const c = trip(farM, p); if (c < best) { best = c; how = p; } } for (const m of farM) { put(m.id, at[m.id], -1); delete at[m.id]; } if (how) trip(farM, how); else sep(); } };
+    trips();
+    const bySite = {}; for (const m of free) if (!at[m.id]) (bySite[m.site] ||= []).push(m.id);
+    const order = Object.values(bySite).sort((a, b) => b.length - a.length); for (const ids of order) place(ids.some(i => freq[i]) ? [ids[0]] : ids); for (const m of free) if (!at[m.id]) place([m.id]);
     for (let p = 0; p < 6; p++) { let ch = 0; for (const m of free) ch += place([m.id]); if (p < 3) for (const ids of order) if (ids.length > 1 && !ids.some(i => freq[i])) ch += place(ids); if (!ch) break; }
     const out = {}; for (const id in at) out[id] = { T: at[id].T, s: [...at[id].s] }; mo.set(key, out); if (mo.size > 400) mo.delete(mo.keys().next().value); return structuredClone(out);
   }
   // A plan measured the same way whoever made it. Figures are for one average week.
   function score(f, ms, vm, S) {
-    const B = bench(f, ms, S), sl = Array.from({ length: 24 }, () => ({ on: new Set(), mn: 0, pal: 0 })); let lost = 0, emp = 0, none = 0, vis = 0;
-    for (const m of ms) { const c = B.cv[m.id], x = vm[m.id]; if (!x?.s.length) { none++; lost += m.day * 28; emp += 28 * m.L.reduce((a, o) => a + (o.d > 0 ? o.n : 0), 0); continue; } const g = gaps(x.s), s = [...x.s].sort((a, b) => a - b); vis += s.length; s.forEach((d, i) => { const q = g[(i - 1 + g.length) % g.length]; sl[d].on.add(B.sx[m.id]); sl[d].mn += S.base + c.u[q] * S.sec / 60; sl[d].pal += c.p[q]; }); for (const q of g) { lost += c.l[q]; emp += c.e[q]; } }
-    let k = 0, mn = 0, over = 0, days = 0, cost = 0; for (const d of sl) { if (!d.on.size) continue; const on = [...d.on].sort((a, b) => a - b), t = B.trip(on), T = t.mn + d.mn; days++; k += t.k; mn += T; if (T > (t.far ? S.longShift : S.shift) * 60 + 3 || d.pal > S.pallets) over++; cost += t.k * B.perKm + (t.k > 400 ? S.away : 0); }
-    return { lost: lost / 4, emp: emp / 28, km: k / 4, hrs: mn / 60 / 4, over, days: days / 4, cost: cost / 4, vis: vis / 4, none, total: (lost + cost) / 4 };
+    const B = bench(f, ms, S), on = Array.from({ length: 24 }, () => new Set()), mn = new Float64Array(24), pal = new Float64Array(24); let lost = 0, emp = 0, none = 0, vis = 0;
+    for (const m of ms) { const c = B.cv[m.id], x = vm[m.id]; if (!x?.s.length) { none++; lost += m.day * 28; emp += 28 * m.L.reduce((a, o) => a + (o.d > 0 ? o.n : 0), 0); continue; } const g = gaps(x.s), s = [...x.s].sort((a, b) => a - b); vis += s.length; s.forEach((d, i) => { const q = g[(i - 1 + g.length) % g.length]; on[d].add(B.sx[m.id]); mn[d] += S.base + c.u[q] * S.sec / 60; pal[d] += c.p[q]; }); for (const q of g) { lost += c.l[q]; emp += c.e[q]; } }
+    const sig = on.map(x => [...x].sort((a, b) => a - b).join()); let k = 0, t = 0, dr = 0, over = 0, days = 0, cost = 0, nights = 0, bad = 0; for (let w = 0; w < 4; w++) { let load = 0; B.week(sig.slice(w * 6, w * 6 + 6)).forEach((d, i) => { if (!d) { load = 0; return; } const n = w * 6 + i, T = d.t + mn[n]; load = (d.from ? load : 0) + pal[n]; days++; k += d.k; t += T; dr += d.dr; nights += d.stay; cost += d.k * B.perKm + d.stay * S.away; const x = d.bad || d.dr > S.maxDrive * 60 + 3; if (x) bad++; if (x || T > d.lim + 3 || load > S.pallets) over++; }); }
+    return { lost: lost / 4, emp: emp / 28, km: k / 4, hrs: t / 60 / 4, dr: dr / 60 / 4, nights: nights / 4, over, bad, days: days / 4, cost: cost / 4, vis: vis / 4, none, total: (lost + cost) / 4 };
   }
   // mode of each route: auto = optimiser, man = the Operations Lead places every VM, mix = pinned VMs stay and the optimiser places the rest
   function journey(V, S, saved, X = {}) {
@@ -205,9 +236,9 @@
   function build(f, ms, S, mode, X) { const pick = o => Object.fromEntries(ms.filter(m => o?.[m.id]?.length).map(m => [m.id, o[m.id]]));
     if (mode === 'man') return Object.fromEntries(Object.entries(pick(X.man)).map(([id, s]) => [id, { T: perOf(s), s }]));
     return mode === 'mix' ? optimise(f, ms, S, pick(X.pin), X.freq || {}) : optimise(f, ms, S); }
-  function journeyDay(J, f, slot, V, S, D) { const ms = V.filter(m => J[f.v]?.vm[m.id]?.s.includes(slot)).map(m => { const T = J[f.v].vm[m.id].T, q = expUnits(m, T); return { ...m, T, items: [], qty: q, retail: 0, rev: 0, g: 0, act: m.day * T, tgt: m.day * T * (1 + S.growth / 100) }; }); const r = finish({ van: f.v, driver: f.n, depot: f.d, ms }, D, S);
-    for (const s of r.stops) { let t = s.at; for (const m of s.ms) { m.eta = t; t += S.base + m.qty * S.sec / 60; } } return r; }
+  // All 24 days of a route in order, because a night away links one day to the next
+  function journeyDay(J, f, slot, V, S, D) { const G = J[f.v]; if (!G.d24) { const ms = V.filter(m => G.vm[m.id]), day = d => ms.filter(m => G.vm[m.id].s.includes(d)).map(m => { const T = G.vm[m.id].T, q = expUnits(m, T); return { ...m, T, items: [], qty: q, retail: 0, rev: 0, g: 0, act: m.day * T, tgt: m.day * T * (1 + S.growth / 100) }; }), A = [...Array(24).keys()].map(day); let from = null; G.d24 = A.map((a, d) => { if (d % 6 === 0) from = null; const nx = d % 6 === 5 ? 'off' : !A[d + 1].length ? 'empty' : A[d + 1].some(m => tooFar(m, f.d, S)) ? 'far' : 'near', r = finish({ van: f.v, driver: f.n, depot: f.d, ms: a, from: a.length ? from : null, next: nx }, D, S); from = a.length && r.stay && !r.ret ? { site: r.last.site, zone: r.last.zone } : null; return r; }); } return G.d24[slot]; }
   const clock = (t, S) => { const x = Math.round(S.startAt * 60 + t); return String(Math.floor(x / 60) % 24).padStart(2, '0') + ':' + String(x % 60).padStart(2, '0'); };
   const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-  G.VEng = { DEF, Z, DEPZ, deps, depotOf, km, view, prep, plan, buildRoutes, assignRoutes, journey, journeyDay, optimise, score, build, gaps, perOf, curve, mins, slotOf, interval, expUnits, clock, FREQ, job, finish, routeCost, margin, unitCost, gain, iso, far, lostPerDay, lostOver };
+  G.VEng = { DEF, Z, DEPZ, deps, depotOf, km, view, prep, plan, buildRoutes, assignRoutes, journey, journeyDay, optimise, score, build, gaps, perOf, curve, mins, faults, tours, tooFar, city, slotOf, interval, expUnits, clock, FREQ, job, finish, routeCost, margin, unitCost, gain, iso, far, lostPerDay, lostOver };
 })(typeof window !== 'undefined' ? window : globalThis);
