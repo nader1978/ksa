@@ -1,7 +1,7 @@
 // Shared records. Uses the artifact database when there is one, otherwise this browser's storage.
 const Store = (() => {
-  const C = { settings: {}, stock: {}, costs: {}, plans: {}, routes: {}, visits: {}, pos: {}, log: {}, recs: {}, master: {}, journey: {}, hist: {}, van: {}, check: {}, einv: {}, dataset: {} }; let db = null, cb = () => {}, mode = 'starting';
-  const SHARED = ['company', 'icon', 'einv'], ph = (c, id) => c === 'einv' || (c === 'settings' && SHARED.includes(id)) ? c : c + Ctry.suf; let epoch = 0, subs = [];
+  const C = { settings: {}, stock: {}, costs: {}, plans: {}, routes: {}, visits: {}, pos: {}, log: {}, recs: {}, master: {}, journey: {}, hist: {}, van: {}, check: {}, einv: {}, people: {}, tasks: {}, emp: {}, ehist: {}, events: {}, dataset: {} }; let db = null, cb = () => {}, mode = 'starting';
+  const SHARED = ['company', 'icon', 'einv', 'cfg'], ph = (c, id) => c === 'einv' || c === 'people' || (c === 'settings' && SHARED.includes(id)) ? c : c + Ctry.suf; let epoch = 0, subs = [];
   const key = (c, id) => 'vend.' + ph(c, id), pick = (c, n, shared) => Object.fromEntries(Object.entries(n).filter(([k]) => c !== 'settings' || SHARED.includes(k) === shared));
   const un = o => { const r = { ...o }; if (typeof r.j === 'string') { try { r.v = JSON.parse(r.j); } catch { r.v = {}; } } return r; };
   async function init(onchange) {
@@ -21,14 +21,15 @@ const Store = (() => {
   const q = {};
   const keepLocal = (c, id) => { const s = {}, sh = c === 'settings' && SHARED.includes(id), a = c === 'settings' ? pick(c, C[c], sh) : C[c]; let old = {}; if (c === 'settings') try { old = pick(c, JSON.parse(localStorage.getItem(key(c, id)) || '{}'), !sh); } catch {} for (const k in a) s[k] = raw(a[k]); localStorage.setItem(key(c, id), JSON.stringify({ ...old, ...s })); };
   async function set(c, id, o) {
+    if (!Cfg.guard(c)) throw Error('View only');
     const r = raw(o); C[c][id] = un(r);
     if (!db) { try { keepLocal(c, id); } catch { throw Error('This browser could not save'); } return; }
     const k = ph(c, id) + '/' + id; const p = (q[k] || Promise.resolve()).catch(() => {}).then(() => db.doc(k).set(r)); q[k] = p; await p;
   }
-  async function del(c, id) { delete C[c][id]; if (db) await db.doc(ph(c, id) + '/' + id).delete(); else keepLocal(c, id); }
-  async function log(m) { const t = new Date().toISOString(); try { await set('log', t.replace(/\D/g, '') + Math.floor(Math.random() * 900 + 100), { t, m }); } catch {} }
+  async function del(c, id) { if (!Cfg.guard(c)) throw Error('View only'); delete C[c][id]; if (db) await db.doc(ph(c, id) + '/' + id).delete(); else keepLocal(c, id); }
+  async function log(m) { const t = new Date().toISOString(); try { await set('log', t.replace(/\D/g, '') + Math.floor(Math.random() * 900 + 100), { t, m, u: Cfg.id() }); } catch {} }
   async function saveData(D) { // imported dataset, in pieces small enough for one record
-    if (!db) return false; if (SP.on) return SP.putData(D); const s = JSON.stringify(D), N = 60000, n = Math.ceil(s.length / N), v = Date.now().toString(36);
+    if (!Cfg.guard('dataset')) throw Error('view-only access'); if (!db) return false; if (SP.on) return SP.putData(D); const s = JSON.stringify(D), N = 60000, n = Math.ceil(s.length / N), v = Date.now().toString(36);
     for (let i = 0; i < n; i++) await db.doc(ph('dataset') + '/' + v + '_' + i).set({ s: s.slice(i * N, i * N + N) });
     const old = (await db.doc(ph('dataset') + '/meta').get()); await db.doc(ph('dataset') + '/meta').set({ v, n, at: D.at });
     if (old.exists) { const o = old.data(); for (let i = 0; i < o.n; i++) await db.doc(ph('dataset') + '/' + o.v + '_' + i).delete().catch(() => {}); } return true;
