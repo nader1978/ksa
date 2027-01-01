@@ -2970,15 +2970,7 @@ const I18N = {
 "Saved for everyone.": "حُفظ للجميع.",
 "Only an administrator can change the font.": "المسؤول فقط يمكنه تغيير الخط.",
 "Change the font or the size": "غيّر الخط أو الحجم",
-"An administrator can change the font and the text size for everyone": "يمكن للمسؤول تغيير الخط وحجم النص للجميع",
-"Company AI relay": "مُرحّل الذكاء الاصطناعي للشركة",
-"No key is needed here.": "لا حاجة لمفتاح هنا.",
-"The relay keeps one key for the whole team and checks that each person is signed in with Microsoft 365.": "يحتفظ المُرحّل بمفتاح واحد للفريق ويتحقق من دخول كل شخص عبر Microsoft 365.",
-"NVIDIA's free access is for testing only.": "الوصول المجاني إلى NVIDIA للاختبار فقط.",
-"Do not use it for daily work, and do not send real business data.": "لا تستخدمه للعمل اليومي ولا ترسل بيانات عمل حقيقية.",
-"Enter the address of the relay.": "أدخل عنوان المُرحّل.",
-"Questions, and the figures, places and driver names needed for the answer, are sent to this service. The service and the model apply to everyone.": "تُرسل إلى هذه الخدمة الأسئلة والأرقام والأماكن وأسماء السائقين اللازمة للإجابة. تسري الخدمة والنموذج على الجميع.",
-"Company AI relay: one AI key for the whole team, with the Microsoft 365 sign-in": "مُرحّل الشركة: مفتاح واحد للفريق مع دخول Microsoft 365"
+"An administrator can change the font and the text size for everyone": "يمكن للمسؤول تغيير الخط وحجم النص للجميع"
 },
 "ur": {
 "Overview": "جائزہ",
