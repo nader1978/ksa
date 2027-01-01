@@ -13,7 +13,7 @@ const Login = (() => {
     <path d="${R1}" fill="none" stroke="#06202f" stroke-width="22" opacity=".55"/><path d="${R1}" fill="none" stroke="#8ddc7c" stroke-width="3" stroke-dasharray="16 12" class="rt"/>${pin(215, 716)}${pin(640, 760)}${pin(980, 690)}${pin(1300, 730)}
     <g class="van"><g transform="translate(-34 -36)"><rect x="0" y="0" width="44" height="28" rx="4" fill="#fff"/><path d="M44 7h13l10 11v10H44z" fill="#d6ecf9"/><path d="M48 10h8l6 8H48z" fill="#0b5a8f"/><rect x="7" y="6" width="12" height="16" rx="2" fill="#0b5a8f"/><rect x="9" y="8" width="5" height="9" fill="#fcb040"/><circle cx="14" cy="30" r="6" fill="#04182a"/><circle cx="53" cy="30" r="6" fill="#04182a"/><circle cx="14" cy="30" r="2.500" fill="#cfe0ec"/><circle cx="53" cy="30" r="2.500" fill="#cfe0ec"/></g></g></svg>
     ${[['can', 9, 12, 54], ['bag', 23, 30, 60], ['bottle', 33, 9, 52], ['bar', 71, 15, 66], ['box', 83, 29, 52], ['can', 92, 9, 46], ['bottle', 62, 4, 40], ['bar', 13, 38, 50]].map((x, i) => `<svg class="fl" viewBox="-4 -6 52 54" style="inset-inline-start:${x[1]}%;top:${x[2]}%;width:${x[3]}px;--d:${-i * 1.7}s;--r:${i % 2 ? 9 : -10}deg" aria-hidden="true">${IT[x[0]]}</svg>`).join('')}`;
-  const ai = () => SP.hosted() ? 'AI not connected' : 'AI: Claude';
+  const ai = () => AiConn.label();
   let last = '';
   function paint(busy) {
     const e = SP.say && !busy && !/^(Connected|Not signed)/.test(SP.say) ? SP.say : '', sig = [I18.lang, busy, e, Co.name(), Co.logo().length].join('|'); if (sig === last && document.querySelector('.lgn')) return; last = sig;
