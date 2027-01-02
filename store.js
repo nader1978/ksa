@@ -1,6 +1,6 @@
 // Shared records. Uses the artifact database when there is one, otherwise this browser's storage.
 const Store = (() => {
-  const C = { settings: {}, stock: {}, costs: {}, plans: {}, routes: {}, visits: {}, pos: {}, log: {}, recs: {}, master: {}, journey: {}, hist: {}, van: {}, check: {}, einv: {}, people: {}, tasks: {}, emp: {}, ehist: {}, events: {}, gl: {}, vend: {}, fin: {}, prs: {}, docs: {}, dataset: {} }; let db = null, cb = () => {}, mode = 'starting';
+  const C = { settings: {}, stock: {}, costs: {}, plans: {}, routes: {}, visits: {}, pos: {}, log: {}, recs: {}, master: {}, journey: {}, hist: {}, van: {}, check: {}, einv: {}, people: {}, tasks: {}, emp: {}, ehist: {}, events: {}, gl: {}, vend: {}, vms: {}, ora: {}, dsr: {}, fin: {}, prs: {}, docs: {}, dataset: {} }; let db = null, cb = () => {}, mode = 'starting';
   const SHARED = ['company', 'icon', 'einv', 'cfg'], ph = (c, id) => c === 'einv' || c === 'people' || (c === 'settings' && SHARED.includes(id)) ? c : c + Ctry.suf; let epoch = 0, subs = [];
   const key = (c, id) => 'vend.' + ph(c, id), pick = (c, n, shared) => Object.fromEntries(Object.entries(n).filter(([k]) => c !== 'settings' || SHARED.includes(k) === shared));
   // Changes that SharePoint has not accepted yet. They stay on this device and are sent again.
@@ -17,6 +17,9 @@ const Store = (() => {
   function strays() { if (mode !== 'live' || !SP.on) return []; const o = []; for (const c in C) if (!['dataset', 'log', 'people'].includes(c)) for (const sh of c === 'settings' ? [false, true] : [false]) try { const s = pick(c, JSON.parse(localStorage.getItem(key(c, sh ? 'company' : '')) || '{}'), sh); for (const id in s) if (!(C[c][id] && (C[c][id].at || '') >= (s[id].at || ''))) o.push([c, id, un(s[id])]); } catch {} return o; }
   async function adopt() { const a = strays(); for (const [c, id, r] of a) await set(c, id, r); if (!waits()) for (const c in C) if (c !== 'dataset') { localStorage.removeItem(key(c, '')); localStorage.removeItem(key(c, 'company')); } return a.length; }
   const un = o => { const r = { ...o }; if (typeof r.j === 'string') { try { r.v = JSON.parse(r.j); } catch { r.v = {}; } } return r; };
+  // A record too large for one document is kept in parts; it counts only when all its parts are there
+  const PART = 45000, join = (c, docs) => { const M = {}, n = {}; docs.forEach(d => M[d.id] = d.data()); for (const id in M) { if (/__p\d+$/.test(id)) continue; let o = M[id]; if (o.np) { let j = o.j; for (let i = 1; i < o.np; i++) { const q = M[`${id}__p${i}`]; if (!q || q.at !== o.at) { j = null; break; } j += q.j; } if (j === null) { if (C[c][id]) n[id] = C[c][id]; continue; } o = { ...o, j }; } n[id] = un(o); } return n; };
+  async function write(k, r) { if (SP.on || !(r.j?.length > PART)) return db.doc(k).set(r); const np = Math.ceil(r.j.length / PART); for (let i = 1; i < np; i++) await db.doc(`${k}__p${i}`).set({ at: r.at, j: r.j.slice(i * PART, i * PART + PART) }); await db.doc(k).set({ ...r, j: r.j.slice(0, PART), np }); }
   async function init(onchange) {
     cb = onchange; const me = ++epoch; subs.forEach(u => { try { typeof u === 'function' && u(); } catch {} }); subs = []; for (const c in C) C[c] = {}; mode = 'starting';
     const local = (k, c, sh) => { try { const s = pick(c, JSON.parse(localStorage.getItem(k) || '{}'), sh); for (const x in s) C[c][x] = un(s[x]); } catch {} };
@@ -26,7 +29,7 @@ const Store = (() => {
     if (me !== epoch) return; if (!u) { mode = 'local'; cb(); return; }
     db = u; for (const c in C) C[c] = {};
     const watch = (c, name, shared) => new Promise(res => { const t = setTimeout(res, 10000);
-      subs.push(db.collection(name).onSnapshot(s => { if (me !== epoch) return; const n = {}; s.docs.forEach(d => n[d.id] = un(d.data())); C[c] = over(c, c === 'settings' ? { ...pick(c, C[c], !shared), ...pick(c, n, shared) } : n, shared); clearTimeout(t); res(); if (mode === 'live') cb(c); }, () => { clearTimeout(t); res(); })); });
+      subs.push(db.collection(name).onSnapshot(s => { if (me !== epoch) return; const n = join(c, s.docs); C[c] = over(c, c === 'settings' ? { ...pick(c, C[c], !shared), ...pick(c, n, shared) } : n, shared); clearTimeout(t); res(); if (mode === 'live') cb(c); }, () => { clearTimeout(t); res(); })); });
     await Promise.all(Object.keys(C).filter(c => c !== 'dataset').flatMap(c => c === 'settings' ? [watch(c, ph(c), false), watch(c, ph(c, 'company'), true)] : [watch(c, ph(c), false)]));
     if (me !== epoch) return; mode = 'live'; cb(); flush();
   }
@@ -38,7 +41,7 @@ const Store = (() => {
     const r = raw(o); C[c][id] = un(r);
     if (!db) { try { keepLocal(c, id); } catch { throw Error('This browser could not save'); } return; }
     const k = ph(c, id) + '/' + id, hold = SP.on && !['log', 'people', 'plans', 'routes', 'einv', 'docs'].includes(c); let safe = false; if (hold) { ob[k] = r; safe = keepOb(); fly.add(k); }
-    const p = (q[k] || Promise.resolve()).catch(() => {}).then(() => db.doc(k).set(r)); q[k] = p;
+    const p = (q[k] || Promise.resolve()).catch(() => {}).then(() => write(k, r)); q[k] = p;
     try { await p; if (ob[k] === r) fly.delete(k); if (hold) { if (ob[k] === r) delete ob[k]; keepOb(); if (!waits()) why = ''; show(); } } catch (e) { fly.delete(k); if (!hold) throw SP.on ? Error(reason(e)) : e; if (!safe || /too large/.test(e.message)) { delete ob[k]; keepOb(); throw e; } why = reason(e); show(); cb('outbox'); setTimeout(() => toast(`Not in SharePoint yet. ${why} Your change is kept on this device and is sent again.`), 50); }
   }
   async function del(c, id) { if (!Cfg.guard(c)) throw Error('View only'); delete C[c][id]; if (ob[ph(c, id) + '/' + id]) { delete ob[ph(c, id) + '/' + id]; keepOb(); } if (db) await db.doc(ph(c, id) + '/' + id).delete(); else keepLocal(c, id); }
