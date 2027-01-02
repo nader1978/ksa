@@ -19,6 +19,11 @@ const Ctry = (() => {
     use(k) { if (!ALL[k]) return; id = k; try { localStorage.setItem('vend.country', k); } catch {} },
     // Areas, warehouses and starting costs of this country for the planning engine
     apply(E) { base ||= { Z: { ...E.Z }, DEPZ: { ...E.DEPZ }, DEF: structuredClone(E.DEF) }; const c = ALL[id], put = (o, n) => { for (const k in o) delete o[k]; Object.assign(o, n); }; put(E.Z, c.Z || base.Z); put(E.DEPZ, c.DEPZ || base.DEPZ); put(E.DEF, { ...structuredClone(base.DEF), pk: c.pk, ...structuredClone(c.def) }); if (id !== 'SA') E.DEF.fleet = []; },
+    // Warehouses and cities the user added, and cities that moved to another warehouse
+    whOnly: new Set(),
+    own(E, x) { const c = ALL[id], Z = { ...(c.Z || base.Z) }, W = structuredClone(c.DEPZ || base.DEPZ), w = x?.w || {}, ct = x?.c || {}, put = (o, n) => { for (const k in o) delete o[k]; Object.assign(o, n); }; api.whOnly = new Set();
+      for (const n in ct) if (ct[n].g) Z[n] = [...ct[n].g, 8]; for (const n in w) { if (w[n].off) { delete W[n]; continue; } W[n] ||= []; if (!Z[n]) { Z[n] = [...(w[n].g || (Z[w[n].z] || [0, 0]).slice(0, 2)), (Z[w[n].z] || [0, 0, 10])[2]]; api.whOnly.add(n); } }
+      for (const n in ct) if (W[ct[n].d]) { for (const d in W) W[d] = W[d].filter(z => z !== n); W[ct[n].d].push(n); } put(E.Z, Z); put(E.DEPZ, W); },
     cur(s) { return id === 'SA' ? s : s.replace(/\bSAR\b/g, ALL[id].cur).replace(/ريالاً|ريال/g, ALL[id].ar); },
     // Machines of another country in the file? Keep only this country's
     sort(M) { const n = {}; for (const m of M) for (const k in ALL) if (ALL[k].mine.test(m.tn)) n[k] = (n[k] || 0) + 1; const other = m => Object.keys(ALL).some(k => k !== id && ALL[k].mine.test(m.tn)), keep = M.filter(m => !other(m)), top = Object.entries(n).sort((a, b) => b[1] - a[1])[0]; return { keep, left: M.length - keep.length, wrong: top && top[0] !== id && !n[id] ? top[0] : '' }; },
@@ -26,7 +31,7 @@ const Ctry = (() => {
     // Which machines are active on the market. The user defines the rule; the default is LIVE in the terminal name. Every other machine is in the warehouse.
     RULE0: { f: 'tn', m: 'has', w: 'LIVE' }, rule: { f: 'tn', m: 'has', w: 'LIVE' },
     words: w => String(w || '').split(/[,،;]/).map(x => x.trim()).filter(Boolean),
-    act(m, r = api.rule) { const v = r.f === 'on' ? (m.on ? 'Online' : 'Offline') : String(m[r.f] || ''), hit = (rx[r.w] ||= api.words(r.w).map(w => new RegExp('(^|[^\\p{L}\\p{N}])' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^\\p{L}\\p{N}])', 'iu'))).some(x => x.test(v)); return r.m === 'not' ? !hit : hit; },
+    act(m, r = api.rule) { if (m.off) return false; if (m.own) return true; const v = r.f === 'on' ? (m.on ? 'Online' : 'Offline') : String(m[r.f] || ''), hit = (rx[r.w] ||= api.words(r.w).map(w => new RegExp('(^|[^\\p{L}\\p{N}])' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^\\p{L}\\p{N}])', 'iu'))).some(x => x.test(v)); return r.m === 'not' ? !hit : hit; },
     routes(M, E) { const fleet = [], vm = {}, by = {}; for (const m of M) if (api.act(m)) { const d = E.depotOf(m.zone); if (d) (by[d] ||= []).push(m); } for (const [d, a] of Object.entries(by).sort((x, y) => y[1].length - x[1].length)) { const S0 = { ...E.DEF }, far = z => E.km({ site: '', zone: d }, { site: '', zone: z }, S0); a.sort((x, y) => (x.zone === y.zone ? 0 : far(x.zone) - far(y.zone)) || x.zone.localeCompare(y.zone) || x.site.localeCompare(y.site)); const n = Math.ceil(a.length / 40), size = Math.ceil(a.length / n); a.forEach((m, i) => { vm[m.id] = { rt: `${ALL[id].code?.[d] || d.slice(0, 3).toUpperCase()}-${Math.floor(i / size) + 1}`, rg: '' }; }); for (let k = 1; k <= n; k++) fleet.push({ v: `${ALL[id].code?.[d] || d.slice(0, 3).toUpperCase()}-${k}`, d, n: '' }); } return { fleet, vm }; }
   };
   return api;

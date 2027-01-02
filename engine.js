@@ -51,7 +51,8 @@
   function view(m, D, S, costs) {
     const by = {};
     for (const s of m.sp) { const o = by[s[1]] ||= { p: s[1], av: 0, cap: 0, lock: 0, d: 0, pr: 0, n: 0, prs: 0 }; if (s[4]) { o.lock += s[3]; continue; } o.av += s[3]; o.cap += s[2]; o.n++; if (s[5] > 0 && s[5] < 30 * (S.pk || 1)) o.pr = Math.max(o.pr, s[5]); }
-    for (const [p, u, r] of m.sl) { const o = by[p] ||= { p, av: 0, cap: 0, lock: 0, d: 0, pr: 0, n: 0 }; o.d = u / S.days; if (u > 0 && r > 0) o.pr = r / u; }
+    for (const [p, u, r] of m.xs || m.sl) { // xs: expected sales of a machine added by hand
+      const o = by[p] ||= { p, av: 0, cap: 0, lock: 0, d: 0, pr: 0, n: 0 }; o.d = u / S.days; if (u > 0 && r > 0) o.pr = r / u; }
     const L = Object.values(by).filter(o => o.cap > 0);
     // Units in the product file run slightly above the machine file; scale to the machine total
     for (const o of L) { o.gr = D.P[o.p].g; o.up = D.P[o.p].up || 0; o.mg = margin(D.P[o.p], S, o.pr, costs?.[o.p]); }
@@ -69,7 +70,7 @@
       if (v) for (const s of sp) if (v[s[0]]) s[3] = Math.min(s[2], s[3] + v[s[0]]);
       const mm = { ...m, sp }, L = view(mm, D, S, costs), cap = sp.reduce((a, s) => a + (s[4] ? 0 : s[2]), 0), av = sp.reduce((a, s) => a + (s[4] ? 0 : s[3]), 0);
       const known = !!m.on;
-      out.push({ ...mm, L, cap, av, pct: cap ? av / cap * 100 : 0, empty: sp.filter(s => !s[4] && s[3] <= 0).length, lock: sp.filter(s => s[4]).length, known, lost: known ? lostPerDay(L) : 0, wk: known ? lostOver(L, 7) : 0, dep: S.own && S.fleet.find(f => f.v === m.rt)?.d || depotOf(m.zone, S), day: m.r / S.days });
+      out.push({ ...mm, L, cap, av, pct: cap ? av / cap * 100 : 0, empty: sp.filter(s => !s[4] && s[3] <= 0).length, lock: sp.filter(s => s[4]).length, known, lost: known ? lostPerDay(L) : 0, wk: known ? lostOver(L, 7) : 0, dep: S.own && S.fleet.find(f => f.v === m.rt)?.d || depotOf(m.zone, S), day: (m.xr ?? m.r) / S.days });
     }
     return out;
   }
@@ -193,7 +194,7 @@
     for (const m of ms) { const k = known[m.id], f = k && F[k.rt]; if (f && (k.fix || ((!k.rg || k.rg === REGION(m.zone)) && (m.zone === 'Jeddah airport') === (f.d === 'Jeddah airport')))) { out[m.id] = { rt: k.rt }; cnt[k.rt] = (cnt[k.rt] || 0) + 1; } else left.push([m, k]); }
     const site = {}, zone = {}; for (const m of ms) if (out[m.id]) { (site[m.site] ||= []).push(out[m.id].rt); (zone[m.zone] ||= []).push(out[m.id].rt); }
     for (const [m, k] of left) { const d = depotOf(m.zone, S), z = [...new Set(zone[m.zone] || [])].filter(r => F[r].d === d && zone[m.zone].filter(x => x === r).length >= 3), c = z.length ? z : S.fleet.filter(f => f.d === d).map(f => f.v), least = [...c].sort((a, b) => (cnt[a] || 0) - (cnt[b] || 0))[0];
-      const rt = top(site[m.site] || [])[0]?.[0] || least || ''; out[m.id] = { rt, q: k ? 'Moved to another area since the list' : 'Not in the route list' }; cnt[rt] = (cnt[rt] || 0) + 1; }
+      const rt = top(site[m.site] || [])[0]?.[0] || least || ''; out[m.id] = { rt, q: k ? (S.foff || []).some(f => f.v === k.rt) ? 'Its route is disabled' : 'Moved to another area since the list' : 'Not in the route list' }; cnt[rt] = (cnt[rt] || 0) + 1; }
     return out;
   }
   // ---- Journey plan: a repeating 4-week calendar for each route, 6 working days a week ----
