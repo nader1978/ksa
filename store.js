@@ -1,6 +1,6 @@
 // Shared records. Uses the artifact database when there is one, otherwise this browser's storage.
 const Store = (() => {
-  const C = { settings: {}, stock: {}, costs: {}, plans: {}, routes: {}, visits: {}, pos: {}, log: {}, recs: {}, master: {}, journey: {}, hist: {}, van: {}, check: {}, einv: {}, people: {}, tasks: {}, emp: {}, ehist: {}, events: {}, gl: {}, vend: {}, vms: {}, ora: {}, dsr: {}, fin: {}, prs: {}, docs: {}, dataset: {} }; let db = null, cb = () => {}, mode = 'starting';
+  const C = { settings: {}, stock: {}, costs: {}, plans: {}, routes: {}, visits: {}, pos: {}, log: {}, recs: {}, master: {}, journey: {}, hist: {}, van: {}, check: {}, einv: {}, people: {}, tasks: {}, emp: {}, ehist: {}, events: {}, gl: {}, vend: {}, vms: {}, ora: {}, dsr: {}, bud: {}, fin: {}, prs: {}, docs: {}, dataset: {} }; let db = null, cb = () => {}, mode = 'starting';
   const SHARED = ['company', 'icon', 'einv', 'cfg'], ph = (c, id) => c === 'einv' || c === 'people' || (c === 'settings' && SHARED.includes(id)) ? c : c + Ctry.suf; let epoch = 0, subs = [];
   const key = (c, id) => 'vend.' + ph(c, id), pick = (c, n, shared) => Object.fromEntries(Object.entries(n).filter(([k]) => c !== 'settings' || SHARED.includes(k) === shared));
   // Changes that SharePoint has not accepted yet. They stay on this device and are sent again.
